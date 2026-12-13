@@ -104,20 +104,25 @@ export function sheetLayout({ width, height, columns, rows, margin, gap, itemWid
 
 type SheetLayout = NonNullable<ReturnType<typeof sheetLayout>>;
 
-type SerialPlacement = {
+export type SerialRotation = 0 | 90 | 180 | -90;
+
+export type SerialPlacement = {
   x: number;
   baseline: number;
   fontSize: number;
+  rotation?: SerialRotation;
 };
 
 type SerialBorder = { color: string; width: number; textWidths: number[] };
 
-type NumberStyle = {
+export type NumberStyle = {
   font: keyof typeof serialFonts;
   bold: boolean;
   color: string;
   border?: SerialBorder;
 };
+
+type SerialImprint = { placement: SerialPlacement; style: NumberStyle };
 
 const defaultNumberStyle: NumberStyle = { font: "sans", bold: false, color: "#000000" };
 
@@ -131,10 +136,41 @@ export function serialBox({ x, baseline, fontSize }: SerialPlacement, textWidth:
   };
 }
 
+export function serialBounds(placement: SerialPlacement, textWidth: number, borderWidth: number) {
+  const local = serialBox({ x: 0, baseline: placement.fontSize, fontSize: placement.fontSize }, textWidth, borderWidth > 0);
+  const stroke = borderWidth / 2;
+  const left = local.x - stroke;
+  const top = local.y - stroke;
+  const right = local.x + local.width + stroke;
+  const bottom = local.y + local.height + stroke;
+  const edges = {
+    0: [left, top, right, bottom],
+    90: [-bottom, left, -top, right],
+    180: [-right, -bottom, -left, -top],
+    [-90]: [top, -right, bottom, -left],
+  }[placement.rotation ?? 0];
+  const originY = placement.baseline - placement.fontSize;
+  return { left: placement.x + edges[0], top: originY + edges[1], right: placement.x + edges[2], bottom: originY + edges[3] };
+}
+
+export function sheetCutLines(sheet: SheetLayout, occupied: number) {
+  const lines = new Map<string, [number, number, number, number]>();
+  for (const { x, y } of sheet.cells.slice(0, occupied)) {
+    const right = x + sheet.cellWidth;
+    const bottom = y + sheet.cellHeight;
+    const edges: [number, number, number, number][] = [
+      [x, y, right, y], [x, bottom, right, bottom], [x, y, x, bottom], [right, y, right, bottom],
+    ];
+    for (const edge of edges) lines.set(edge.map((coordinate) => coordinate.toFixed(3)).join(","), edge);
+  }
+  return [...lines.values()];
+}
+
 type SheetPdfOptions = {
   artwork?: Artwork;
   artworkScale?: number;
   fillCell?: boolean;
+  cutGuides?: boolean;
 };
 
 // Coordinates are in points from the top-left corner of the sheet or its item.
@@ -142,24 +178,30 @@ export function numberedPdf(
   sheet: SheetLayout,
   placement: SerialPlacement,
   serials: string[],
-  { artwork, artworkScale, order = "sheet", style = defaultNumberStyle }: SheetPdfOptions & { order?: NumberingOrder; style?: NumberStyle } = {},
+  { artwork, artworkScale, cutGuides, order = "sheet", style = defaultNumberStyle, stub }: SheetPdfOptions & {
+    order?: NumberingOrder;
+    style?: NumberStyle;
+    stub?: SerialImprint;
+  } = {},
 ) {
-  return sheetPdf(sheet, serials.length, { artwork, artworkScale }, { placement, serials, order, style });
+  const imprints = [{ placement, style }];
+  if (stub) imprints.push(stub);
+  return sheetPdf(sheet, serials.length, { artwork, artworkScale, cutGuides }, { imprints, serials, order });
 }
 
 export function labelPdf(sheet: SheetLayout, count: number, artwork: Artwork) {
   return sheetPdf(sheet, count, { artwork, fillCell: true });
 }
 
-export function artworkPdf(sheet: SheetLayout, count: number, artwork: Artwork, artworkScale: number) {
-  return sheetPdf(sheet, count, { artwork, artworkScale });
+export function artworkPdf(sheet: SheetLayout, count: number, artwork: Artwork, artworkScale: number, cutGuides = false) {
+  return sheetPdf(sheet, count, { artwork, artworkScale, cutGuides });
 }
 
 function sheetPdf(
   sheet: SheetLayout,
   count: number,
-  { artwork, artworkScale = 1, fillCell = false }: SheetPdfOptions,
-  numbering?: { placement: SerialPlacement; serials: string[]; order: NumberingOrder; style: NumberStyle },
+  { artwork, artworkScale = 1, fillCell = false, cutGuides = false }: SheetPdfOptions,
+  numbering?: { imprints: SerialImprint[]; serials: string[]; order: NumberingOrder },
 ) {
   const chunks: (string | ArrayBuffer)[] = [];
   const offsets = [0];
@@ -181,7 +223,9 @@ function sheetPdf(
     return id;
   }
 
-  const firstPage = 3 + Number(!!artwork) + Number(!!numbering);
+  const fontFor = (style: NumberStyle) => serialFonts[style.font][style.bold ? "bold" : "regular"];
+  const fonts = [...new Set(numbering?.imprints.map(({ style }) => fontFor(style)))];
+  const firstPage = 3 + Number(!!artwork) + fonts.length;
   const sheetCount = Math.ceil(count / sheet.cells.length);
   const pageRefs = Array.from({ length: sheetCount }, (_, i) => `${firstPage + i * 2} 0 R`);
   const point = (value: number) => value.toFixed(3);
@@ -189,8 +233,7 @@ function sheetPdf(
   write("%PDF-1.4\n");
   object("<< /Type /Catalog /Pages 2 0 R >>");
   object(`<< /Type /Pages /Kids [${pageRefs.join(" ")}] /Count ${sheetCount} >>`);
-  const font = numbering && serialFonts[numbering.style.font][numbering.style.bold ? "bold" : "regular"];
-  const fontId = font && object(`<< /Type /Font /Subtype /Type1 /BaseFont /${font} >>`);
+  const fontIds = fonts.map((font) => object(`<< /Type /Font /Subtype /Type1 /BaseFont /${font} >>`));
 
   const fitted = artwork && (fillCell
     ? { x: 0, y: 0, width: sheet.cellWidth, height: sheet.cellHeight }
@@ -200,10 +243,28 @@ function sheetPdf(
     artwork.jpeg,
   );
 
-  const fontResource = fontId ? `/Font << /F1 ${fontId} 0 R >>` : "";
+  const fontResource = fontIds.length ? `/Font << ${fontIds.map((id, index) => `/F${index + 1} ${id} 0 R`).join(" ")} >>` : "";
   const imageResource = imageId ? `/XObject << /Artwork ${imageId} 0 R >>` : "";
+  function imprintCommands({ placement, style }: SerialImprint, cell: { x: number; y: number }, item: number, text: string) {
+    const fontKey = `/F${fonts.indexOf(fontFor(style)) + 1}`;
+    const rotation = placement.rotation ?? 0;
+    const local = rotation ? { x: 0, baseline: placement.fontSize, fontSize: placement.fontSize } : placement;
+    const origin = rotation ? { x: 0, y: 0 } : { x: cell.x, y: sheet.height - cell.y };
+    let outline = "";
+    if (style.border) {
+      const box = serialBox(local, style.border.textWidths[item], true);
+      outline = `q ${rgb(style.border.color)} RG ${point(style.border.width)} w ${point(origin.x + box.x)} ${point(origin.y - box.y - box.height)} ${point(box.width)} ${point(box.height)} re S Q\n`;
+    }
+    const content = `${outline}${rgb(style.color)} rg\nBT ${fontKey} ${point(local.fontSize)} Tf ${point(origin.x + local.x)} ${point(origin.y - local.baseline)} Td (${text}) Tj ET`;
+    if (!rotation) return content;
+    const matrix = { 90: "0 -1 1 0", 180: "-1 0 0 -1", [-90]: "0 1 -1 0" }[rotation];
+    const top = sheet.height - cell.y - placement.baseline + placement.fontSize;
+    return `q ${matrix} ${point(cell.x + placement.x)} ${point(top)} cm\n${content}\nQ`;
+  }
+
   for (let index = 0; index < sheetCount; index++) {
-    const stream = sheetSerialIndices(index, count, sheet.cells.length, numbering?.order ?? "sheet").map((item, cellIndex) => {
+    const items = sheetSerialIndices(index, count, sheet.cells.length, numbering?.order ?? "sheet");
+    const content = items.map((item, cellIndex) => {
       const cell = sheet.cells[cellIndex];
       const background = fitted
         ? `q ${point(fitted.width)} 0 0 ${point(fitted.height)} ${point(cell.x + fitted.x)} ${point(sheet.height - cell.y - fitted.y - fitted.height)} cm /Artwork Do Q\n`
@@ -212,15 +273,12 @@ function sheetPdf(
       const serial = numbering.serials[item];
       if (/[^\x20-\x7e]/.test(serial)) throw new Error("Use printable ASCII serials.");
       const text = serial.replace(/[()\\]/g, "\\$&");
-      const { placement, style } = numbering;
-      let outline = "";
-      if (style.border) {
-        const box = serialBox(placement, style.border.textWidths[item], true);
-        const bottom = sheet.height - cell.y - box.y - box.height;
-        outline = `q ${rgb(style.border.color)} RG ${point(style.border.width)} w ${point(cell.x + box.x)} ${point(bottom)} ${point(box.width)} ${point(box.height)} re S Q\n`;
-      }
-      return `${background}${outline}${rgb(style.color)} rg\nBT /F1 ${point(placement.fontSize)} Tf ${point(cell.x + placement.x)} ${point(sheet.height - cell.y - placement.baseline)} Td (${text}) Tj ET`;
+      return background + numbering.imprints.map((imprint) => imprintCommands(imprint, cell, item, text)).join("\n");
     }).join("\n");
+    const guides = cutGuides ? sheetCutLines(sheet, items.length).map(([x1, y1, x2, y2]) =>
+      `${point(x1)} ${point(sheet.height - y1)} m ${point(x2)} ${point(sheet.height - y2)} l`,
+    ).join("\n") : "";
+    const stream = guides ? `${content}\nq 0.45 G 0.4 w [3 3] 0 d\n${guides}\nS Q` : content;
     object(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${point(sheet.width)} ${point(sheet.height)}] /Resources << ${fontResource} ${imageResource} >> /Contents ${firstPage + index * 2 + 1} 0 R >>`,
     );

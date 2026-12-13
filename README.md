@@ -47,6 +47,8 @@ Upload PNG or JPEG artwork and adjust its scale inside each item. Artwork fits w
 
 Use **Number appearance** to change the font, weight, size and color. Turn on **Border around number** to add a rectangle with its own color and thickness. Turn off **Show serial numbers** to export the artwork by itself.
 
+For raffle tickets, upload the artwork for one complete ticket, including the tear-off section. In **Paper layout**, select **Use 6-up raffle ticket layout** for two columns and three rows on an A4 landscape sheet. The preset adds a horizontal main number, a matching vertical stub number and dashed cut guides. Use **Place on preview** to choose which number to move, then click inside a ticket. Adjust the stub position, rotation, size, color and border under **Tear-off stub**. Turn off **Print cut guides** to export without the dashed lines.
+
 Choose a **Numbering order** before downloading the PDF.
 
 - **Sheet by sheet** fills each row left to right before going to the next sheet.

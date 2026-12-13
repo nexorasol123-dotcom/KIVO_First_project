@@ -134,6 +134,20 @@
   font-size: 12px;
 }
 
+.print-studio-placement-controls {
+  padding-top: 0;
+  font-size: 12px;
+}
+
+.print-studio-placement-controls select {
+  margin-left: 8px;
+  padding: 4px 8px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
 .print-studio-pages span {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

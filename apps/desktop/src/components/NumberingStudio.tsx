@@ -10,12 +10,16 @@ import {
   numberedPdf,
   pageSizes,
   pointsPerMillimeter,
+  serialBounds,
   serialBox,
   serialFonts,
+  sheetCutLines,
   sheetLayout,
   sheetSerialIndices,
   type Artwork,
   type NumberingOrder,
+  type SerialRotation,
+  type SerialPlacement,
 } from "../print-sheet";
 import "./print-studio.css";
 
@@ -30,6 +34,9 @@ const initialFields = {
   top: "15",
   fontSize: "18",
   borderWidth: "1",
+  stubLeft: "35",
+  stubTop: "48",
+  stubFontSize: "14",
   columns: "1",
   rows: "1",
   margin: "5",
@@ -46,6 +53,46 @@ const validInteger = (value: number, min: number, max: number) =>
 
 type LoadedArtwork = Artwork & Awaited<ReturnType<typeof readPrintArtwork>>;
 
+function measureSerials(font: string, serials: string[]) {
+  if (!serials.length) return [];
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) return [];
+  context.font = font;
+  return serials.map((serial) => context.measureText(serial).width);
+}
+
+function fitsItem(placement: SerialPlacement, widths: number[], borderWidth: number, sheet: ReturnType<typeof sheetLayout>) {
+  if (!sheet || !widths.length) return false;
+  const box = serialBounds(placement, Math.max(...widths), borderWidth);
+  return box.left >= 0 && box.top >= 0 && box.right <= sheet.cellWidth && box.bottom <= sheet.cellHeight;
+}
+
+function drawSerial(
+  context: CanvasRenderingContext2D,
+  cell: { x: number; y: number },
+  placement: SerialPlacement,
+  serial: string,
+  font: string,
+  color: string,
+  border?: { color: string; width: number; textWidth: number },
+) {
+  const { x, baseline, fontSize, rotation = 0 } = placement;
+  context.save();
+  context.translate(cell.x + x, cell.y + baseline - fontSize);
+  context.rotate(rotation * Math.PI / 180);
+  if (border) {
+    const box = serialBox({ x: 0, baseline: fontSize, fontSize }, border.textWidth, true);
+    context.strokeStyle = border.color;
+    context.lineWidth = border.width;
+    context.setLineDash([]);
+    context.strokeRect(box.x, box.y, box.width, box.height);
+  }
+  context.font = font;
+  context.fillStyle = color;
+  context.fillText(serial, 0, fontSize);
+  context.restore();
+}
+
 export default function NumberingStudio() {
   const [fields, setFields] = useState(initialFields);
   const [showNumber, setShowNumber] = useState(true);
@@ -54,6 +101,12 @@ export default function NumberingStudio() {
   const [textColor, setTextColor] = useState("#000000");
   const [showBorder, setShowBorder] = useState(false);
   const [borderColor, setBorderColor] = useState("#000000");
+  const [showStub, setShowStub] = useState(false);
+  const [stubRotation, setStubRotation] = useState<SerialRotation>(-90);
+  const [stubColor, setStubColor] = useState("#000000");
+  const [stubBorder, setStubBorder] = useState(true);
+  const [cutGuides, setCutGuides] = useState(false);
+  const [placementTarget, setPlacementTarget] = useState<"main" | "stub">("main");
   const [order, setOrder] = useState<NumberingOrder>("sheet");
   const [paper, setPaper] = useState<keyof typeof pageSizes>("A4");
   const [landscape, setLandscape] = useState(false);
@@ -108,21 +161,27 @@ export default function NumberingStudio() {
   const firstPreviewSerial = serials[previewItems[0]];
   // Top is the upper edge of the nominal text box. Canvas and PDF share the baseline.
   const placement = useMemo(() => ({ x: left * pointsPerMillimeter, baseline: top * pointsPerMillimeter + fontSize, fontSize }), [left, top, fontSize]);
-  const canvasFont = `${bold ? "bold" : "normal"} ${fontSize}px ${serialFonts[font].css}`;
+  const fontPrefix = bold ? "bold" : "normal";
+  const canvasFont = `${fontPrefix} ${fontSize}px ${serialFonts[font].css}`;
   const fontValid = validInteger(fontSize, 6, 96);
+  const stubLeft = readNumber(fields.stubLeft);
+  const stubTop = readNumber(fields.stubTop);
+  const stubFontSize = readNumber(fields.stubFontSize);
+  const stubEnabled = showNumber && showStub;
+  const stubFont = `${fontPrefix} ${stubFontSize}px ${serialFonts[font].css}`;
+  const stubFontValid = validInteger(stubFontSize, 6, 96);
+  const stubPlacement = useMemo(() => ({
+    x: stubLeft * pointsPerMillimeter,
+    baseline: stubTop * pointsPerMillimeter + stubFontSize,
+    fontSize: stubFontSize,
+    rotation: stubRotation,
+  }), [stubFontSize, stubLeft, stubRotation, stubTop]);
   const borderWidth = readNumber(fields.borderWidth);
   const borderValid = !showBorder || (Number.isFinite(borderWidth) && borderWidth >= 0.25 && borderWidth <= 8);
-  const textWidths = useMemo(() => {
-    if (!fontValid || !serials.length) return [];
-    const context = document.createElement("canvas").getContext("2d");
-    if (!context) return [];
-    context.font = canvasFont;
-    return serials.map((serial) => context.measureText(serial).width);
-  }, [canvasFont, fontValid, serials]);
-  const bounds = serialBox(placement, Math.max(0, ...textWidths), showBorder);
-  const stroke = showBorder ? borderWidth / 2 : 0;
-  const positionValid = !!sheet && bounds.x - stroke >= 0 && bounds.y - stroke >= 0 &&
-    bounds.x + bounds.width + stroke <= sheet.cellWidth && bounds.y + bounds.height + stroke <= sheet.cellHeight;
+  const textWidths = useMemo(() => fontValid ? measureSerials(canvasFont, serials) : [], [canvasFont, fontValid, serials]);
+  const stubWidths = useMemo(() => stubEnabled && stubFontValid ? measureSerials(stubFont, serials) : [], [stubEnabled, stubFont, stubFontValid, serials]);
+  const positionValid = fitsItem(placement, textWidths, showBorder ? borderWidth : 0, sheet);
+  const stubPositionValid = fitsItem(stubPlacement, stubWidths, stubBorder ? 1 : 0, sheet);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -133,8 +192,6 @@ export default function NumberingStudio() {
     context.fillRect(0, 0, width, height);
     if (!sheet) return;
     const fitted = artwork && scaleValid && fitArtwork(sheet.cellWidth, sheet.cellHeight, artwork.width, artwork.height, scale);
-    context.font = canvasFont;
-    context.fillStyle = textColor;
     context.strokeStyle = "#8e97ad";
     context.lineWidth = 0.65;
     context.setLineDash([3, 3]);
@@ -144,22 +201,27 @@ export default function NumberingStudio() {
           context.drawImage(artwork.canvas, cell.x + fitted.x, cell.y + fitted.y, fitted.width, fitted.height);
         }
         const item = previewItems[index];
-        if (fontValid && borderValid && positionValid && serials[item]) {
-          if (showBorder) {
-            const box = serialBox(placement, textWidths[item], true);
-            context.save();
-            context.strokeStyle = borderColor;
-            context.lineWidth = borderWidth;
-            context.setLineDash([]);
-            context.strokeRect(cell.x + box.x, cell.y + box.y, box.width, box.height);
-            context.restore();
-          }
-          context.fillText(serials[item], cell.x + placement.x, cell.y + placement.baseline);
+        const serial = serials[item];
+        if (fontValid && borderValid && positionValid && serial) {
+          drawSerial(context, cell, placement, serial, canvasFont, textColor, showBorder ? { color: borderColor, width: borderWidth, textWidth: textWidths[item] } : undefined);
+        }
+        if (stubEnabled && stubFontValid && stubPositionValid && serial) {
+          drawSerial(context, cell, stubPlacement, serial, stubFont, stubColor, stubBorder ? { color: stubColor, width: 1, textWidth: stubWidths[item] } : undefined);
         }
       }
-      context.strokeRect(cell.x, cell.y, sheet.cellWidth, sheet.cellHeight);
+      if (!cutGuides) context.strokeRect(cell.x, cell.y, sheet.cellWidth, sheet.cellHeight);
     });
-  }, [artwork, borderColor, borderValid, borderWidth, canvasFont, fontValid, height, placement, positionValid, previewItems, scale, scaleValid, serials, sheet, showBorder, textColor, textWidths, width]);
+    if (cutGuides) {
+      context.strokeStyle = "#737373";
+      context.lineWidth = 0.4;
+      context.beginPath();
+      for (const [x1, y1, x2, y2] of sheetCutLines(sheet, previewItems.length)) {
+        context.moveTo(x1, y1);
+        context.lineTo(x2, y2);
+      }
+      context.stroke();
+    }
+  }, [artwork, borderColor, borderValid, borderWidth, canvasFont, cutGuides, fontValid, height, placement, positionValid, previewItems, scale, scaleValid, serials, sheet, showBorder, stubBorder, stubColor, stubEnabled, stubFont, stubFontValid, stubPlacement, stubPositionValid, stubWidths, textColor, textWidths, width]);
 
   const error = !countValid ? `Enter a quantity of 1–${maxSerials}.`
     : showNumber && !seriesValid ? "Enter a valid start number, increment and digit width."
@@ -171,6 +233,8 @@ export default function NumberingStudio() {
     : showNumber && !borderValid ? "Use a border thickness of 0.25–8 pt."
     : showNumber && !textWidths.length ? "The serial preview could not be prepared."
     : showNumber && !positionValid ? "Move the number inside the item or reduce its font size or border thickness."
+    : stubEnabled && !stubFontValid ? "Use a stub font size of 6–96 pt."
+    : stubEnabled && (!stubWidths.length || !stubPositionValid) ? "Move the stub number inside the ticket or reduce its font size."
     : "";
 
   function setField(name: keyof typeof initialFields, value: string) {
@@ -202,10 +266,12 @@ export default function NumberingStudio() {
       sheetX >= x && sheetX < x + sheet.cellWidth && sheetY >= y && sheetY < y + sheet.cellHeight,
     );
     if (!cell) return;
+    const leftField = stubEnabled && placementTarget === "stub" ? "stubLeft" : "left";
+    const topField = leftField === "stubLeft" ? "stubTop" : "top";
     setFields((previous) => ({
       ...previous,
-      left: ((sheetX - cell.x) / pointsPerMillimeter).toFixed(1),
-      top: ((sheetY - cell.y) / pointsPerMillimeter).toFixed(1),
+      [leftField]: ((sheetX - cell.x) / pointsPerMillimeter).toFixed(1),
+      [topField]: ((sheetY - cell.y) / pointsPerMillimeter).toFixed(1),
     }));
     setExported(false);
   }
@@ -214,12 +280,41 @@ export default function NumberingStudio() {
     if (error || loading || !sheet) return;
     if (showNumber) {
       const border = showBorder ? { color: borderColor, width: borderWidth, textWidths } : undefined;
-      const pdf = numberedPdf(sheet, placement, serials, { artwork, artworkScale: scale, order, style: { font, bold, color: textColor, border } });
+      const stub = stubEnabled ? {
+        placement: stubPlacement,
+        style: { font, bold, color: stubColor, border: stubBorder ? { color: stubColor, width: 1, textWidths: stubWidths } : undefined },
+      } : undefined;
+      const pdf = numberedPdf(sheet, placement, serials, { artwork, artworkScale: scale, order, cutGuides, style: { font, bold, color: textColor, border }, stub });
       downloadPdf(pdf, `numbering-${start}-${last}.pdf`);
     } else if (artwork) {
-      downloadPdf(artworkPdf(sheet, count, artwork, scale), "numbering-artwork.pdf");
+      downloadPdf(artworkPdf(sheet, count, artwork, scale, cutGuides), "numbering-artwork.pdf");
     }
     setExported(true);
+  }
+
+  function setRaffleLayout() {
+    setFields((previous) => ({
+      ...previous,
+      prefix: previous.prefix || "No. ",
+      columns: "2", rows: "3", margin: "7", gap: "0", itemWidth: "", itemHeight: "",
+      left: "105", top: "6", fontSize: "16", stubLeft: "39", stubTop: "50", stubFontSize: "14",
+    }));
+    setPaper("A4");
+    setLandscape(true);
+    setOrder("sheet");
+    setShowNumber(true);
+    setShowStub(true);
+    setFont("sans");
+    setBold(true);
+    setTextColor("#b91c1c");
+    setStubColor("#b91c1c");
+    setShowBorder(false);
+    setStubBorder(true);
+    setStubRotation(-90);
+    setCutGuides(true);
+    setPlacementTarget("main");
+    setPreviewPage(0);
+    setExported(false);
   }
 
   const numericField = (
@@ -359,9 +454,58 @@ export default function NumberingStudio() {
               </div>
             </section>
           )}
+          {showNumber && (
+            <section className="card print-studio-card" aria-labelledby="numbering-stub">
+              <h2 id="numbering-stub">Tear-off stub</h2>
+              <div className="print-studio-fields">
+                <label className="print-studio-toggle print-studio-field-wide">
+                  <input type="checkbox" checked={showStub} onChange={(event) => {
+                    setShowStub(event.target.checked);
+                    setPlacementTarget(event.target.checked ? "stub" : "main");
+                    setExported(false);
+                  }} />
+                  Repeat the same serial on the stub
+                </label>
+                {showStub && (
+                  <>
+                    {numericField("stubLeft", "Stub from left (mm)", 0, (sheet?.cellWidth ?? width) / pointsPerMillimeter, 0.1)}
+                    {numericField("stubTop", "Stub from top (mm)", 0, (sheet?.cellHeight ?? height) / pointsPerMillimeter, 0.1)}
+                    <label>
+                      Stub rotation
+                      <select value={stubRotation} onChange={(event) => {
+                        setStubRotation(Number(event.target.value) as SerialRotation);
+                        setExported(false);
+                      }}>
+                        <option value="0">Horizontal</option>
+                        <option value="90">90° clockwise</option>
+                        <option value="-90">90° counterclockwise</option>
+                        <option value="180">180°</option>
+                      </select>
+                    </label>
+                    {numericField("stubFontSize", "Stub font size (pt)", 6, 96)}
+                    <label>
+                      Stub number color
+                      <input type="color" value={stubColor} onChange={(event) => {
+                        setStubColor(event.target.value);
+                        setExported(false);
+                      }} />
+                    </label>
+                    <label className="print-studio-toggle print-studio-field-wide">
+                      <input type="checkbox" checked={stubBorder} onChange={(event) => {
+                        setStubBorder(event.target.checked);
+                        setExported(false);
+                      }} />
+                      Border around stub number
+                    </label>
+                  </>
+                )}
+              </div>
+            </section>
+          )}
           <section className="card print-studio-card" aria-labelledby="numbering-paper">
             <h2 id="numbering-paper">Paper layout</h2>
             <div className="print-studio-fields">
+              <Button className="print-studio-field-wide" onClick={setRaffleLayout}>Use 6-up raffle ticket layout</Button>
               <label>
                 Paper size
                 <select value={paper} onChange={(event) => {
@@ -401,6 +545,13 @@ export default function NumberingStudio() {
               {numericField("gap", "Gap (mm)", 0, Math.max(widthMm, heightMm), 0.1)}
               {numericField("itemWidth", "Item width (mm)", 0.1, widthMm, 0.1, "Auto")}
               {numericField("itemHeight", "Item height (mm)", 0.1, heightMm, 0.1, "Auto")}
+              <label className="print-studio-toggle print-studio-field-wide">
+                <input type="checkbox" checked={cutGuides} onChange={(event) => {
+                  setCutGuides(event.target.checked);
+                  setExported(false);
+                }} />
+                Print cut guides
+              </label>
             </div>
             <p className="print-studio-help">Clear the item dimensions to fit the grid to the sheet.</p>
           </section>
@@ -455,6 +606,17 @@ export default function NumberingStudio() {
               <button type="button" className="icon-button" aria-label="Next sheet" disabled={currentPage + 1 >= sheetCount} onClick={() => setPreviewPage(currentPage + 1)}><ChevronRight size={17} /></button>
             </div>
           </div>
+          {stubEnabled && (
+            <div className="print-studio-preview-bar print-studio-placement-controls">
+              <label>
+                Place on preview
+                <select value={placementTarget} onChange={(event) => setPlacementTarget(event.target.value as "main" | "stub")}>
+                  <option value="main">Main number</option>
+                  <option value="stub">Stub number</option>
+                </select>
+              </label>
+            </div>
+          )}
           <div className="print-studio-preview-area">
             <canvas className={showNumber ? "print-studio-placement-target" : undefined} ref={canvasRef} width={Math.round(width * 2)} height={Math.round(height * 2)}
               style={{ width: `min(100%, ${width / height * 500}px)` }} onClick={placeSerial}

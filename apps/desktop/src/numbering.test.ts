@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { artworkPdf, fitArtwork, formatSerial, labelPdf, numberedPdf, sheetLayout, sheetSerialIndices } from "./print-sheet";
+import { artworkPdf, fitArtwork, formatSerial, labelPdf, numberedPdf, serialBounds, sheetCutLines, sheetLayout, sheetSerialIndices } from "./print-sheet";
 
 it("pads serials to a minimum width and preserves larger values", () => {
   expect(formatSerial(5, 4, "INV-", "-A")).toBe("INV-0005-A");
@@ -107,4 +107,28 @@ it("exports the fitted background without serial numbers or borders", async () =
   expect(pdf.match(/100\.000 0 0 50\.000 50\.000 125\.000 cm \/Artwork Do/g)).toHaveLength(2);
   expect(pdf).not.toContain(" Tj");
   expect(pdf).not.toContain(" re S");
+});
+
+it("pairs each ticket with a rotated matching stub and adds guides only to printed tickets", async () => {
+  const sheet = sheetLayout({ width: 300, height: 200, columns: 2, rows: 3, margin: 0, gap: 0 });
+  if (!sheet) throw new Error("Expected a valid ticket sheet");
+  const placement = { x: 10, baseline: 20, fontSize: 10 };
+  const stub = {
+    placement: { x: 10, baseline: 55, fontSize: 10, rotation: -90 as const },
+    style: { font: "mono" as const, bold: true, color: "#b91c1c", border: { color: "#000000", width: 1, textWidths: Array<number>(7).fill(24) } },
+  };
+  const pdf = await numberedPdf(sheet, placement, ["0001", "0002", "0003", "0004", "0005", "0006", "0007"], { stub, cutGuides: true }).text();
+  expect(pdf).toContain("/BaseFont /Helvetica");
+  expect(pdf).toContain("/BaseFont /Courier-Bold");
+  expect(pdf).toContain("q 0 1 -1 0 10.000 155.000 cm");
+  expect(pdf).toContain("BT /F2 10.000 Tf 0.000 -10.000 Td (0001) Tj");
+  const pages = [...pdf.matchAll(/\nstream\n([\s\S]*?)\nendstream/g)];
+  expect(pages.map(([, content]) => [...content.matchAll(/\((\d+)\) Tj/g)].map(([, serial]) => serial))).toEqual([
+    ["0001", "0001", "0002", "0002", "0003", "0003", "0004", "0004", "0005", "0005", "0006", "0006"],
+    ["0007", "0007"],
+  ]);
+  expect(pages[0][1].match(/ m .* l/g)).toHaveLength(17);
+  expect(pages[1][1].match(/ m .* l/g)).toHaveLength(4);
+  expect(sheetCutLines(sheet, 2)).toHaveLength(7);
+  expect(serialBounds(stub.placement, 24, 1)).toEqual({ left: 7.5, top: 18.5, right: 24.9, bottom: 47.5 });
 });
