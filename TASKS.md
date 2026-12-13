@@ -11,3 +11,13 @@
 - [x] Git and collaboration documentation
 - [x] Dependency audit: zero reported vulnerabilities
 - [x] Push to user-selected GitHub repository (`main`)
+
+# Certificate Studio · Kivo Technologies
+
+- [x] Original certificate template library, category/search/favorite filters
+- [x] Personalization editor with shared SVG preview/artwork renderer
+- [x] Local saved designs and PNG/JPEG logo upload
+- [x] CSV recipient validation and bulk preview
+- [x] Actual 300 DPI A4 landscape single/bulk PDF export and cancellation
+- [x] Kivo Technologies UI, documentation and PDF metadata branding
+- [x] Complete regression checks and feature branch handoff (`feature/certificate-studio`)

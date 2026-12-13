@@ -1,6 +1,6 @@
 # PrintFlow AI development rules
 
-- Scope of this delivery: dashboard and desktop foundation only.
+- Current scope: dashboard foundation and Certificate Studio template personalization, previews, local drafts and PDF export. Other modules remain future work.
 - Keep feature work in separate branches; open pull requests into main. Do not force push main.
 - Keep dashboard UI in apps/desktop/src and persistence in apps/desktop/electron.
 - Never commit credentials, customer records, local databases, build output or node_modules.

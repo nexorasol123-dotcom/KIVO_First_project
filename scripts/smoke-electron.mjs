@@ -1,6 +1,6 @@
 import { _electron as electron } from "@playwright/test";
 import { resolve } from "node:path";
-import { mkdirSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 const app = await electron.launch({
   args: [resolve("apps/desktop")],
   env: { ...process.env, PRINTFLOW_SMOKE_TEST: "1" },
@@ -29,13 +29,15 @@ try {
   });
   if (!secured)
     throw new Error("Desktop isolation or hidden smoke mode is invalid");
-  mkdirSync("artifacts", { recursive: true });
-  await page.screenshot({
-    path: "artifacts/dashboard-desktop.png",
-    fullPage: true,
-  });
+  await page
+    .getByRole("button", { name: "Certificate Studio", exact: true })
+    .click();
+  await page.getByRole("heading", { name: "Certificate Studio." }).waitFor();
+  const routed = await page.evaluate(() => window.printflow.readDashboard());
+  if (routed.orders.length)
+    throw new Error("Hash navigation broke the desktop database contract");
   console.log(
-    "PASS: Electron startup, SQLite IPC, empty desktop state, isolated renderer, hidden test window.",
+    "PASS: Electron startup, SQLite IPC across certificate hash navigation, template library, isolated renderer, hidden test window.",
   );
 } finally {
   await app.close();

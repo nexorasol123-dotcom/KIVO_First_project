@@ -1,8 +1,16 @@
 # PrintFlow AI
 
-**Design once. Print thousands.** · Nextora Sol
+**Design once. Print thousands.** · Built by Kivo Technologies
 
-Dashboard-only foundation for an offline-first printing desktop app. Includes a responsive sidebar, light/dark theme, local SQLite dashboard, order search and details, date/status filters, CSV export, revenue chart, inquiry list and honest empty states. Other modules are labelled as future work.
+An offline-first printing desktop foundation with a dashboard and Certificate Studio. Includes a responsive sidebar, light/dark theme, local SQLite dashboard, order search and details, date/status filters, CSV export, revenue chart, inquiry list and honest empty states. Other modules are labelled as future work.
+
+## Certificate Studio
+
+Select **Certificate Studio** in the sidebar, or open `/#certificates` in browser preview. Browse eight original templates by occasion, search or favorites. Select a template to edit the recipient, institution, course, signatory, date, certificate number, message, colors and typography. Upload an optional PNG/JPEG logo, then save your design on this device or export an A4 landscape PDF.
+
+For bulk creation, open the **Bulk create** tab, download the sample CSV, and import up to 100 recipients with a `name` column and optional `course` column. Preview recipients and export one combined PDF. Export requires institution, course, subtitle and signatory details; individual exports also require a recipient name. PDF pages use 300 DPI raster artwork; text is not searchable or editable in the exported PDF. Language rendering depends on installed local fonts. Review PDFs before production printing.
+
+Saved designs and favorites stay in local browser storage. They do not synchronize to the SQLite business database or other teammates. See [Certificate Studio details](docs/certificate-studio.md) for import limits and implementation scope.
 
 ## Run
 
@@ -35,6 +43,7 @@ Optional UI smoke checks (run browser check while `npm run dev` is running):
 npx playwright install chromium
 npm run test:browser
 npm run test:desktop
+npm run test:certificates
 ```
 
 The desktop smoke check uses a hidden window and an isolated temporary database. Screenshots are saved in the ignored artifacts directory.
@@ -60,4 +69,4 @@ Open a pull request into main and have a teammate review it. Merge after CI pass
 
 ## Scope and handoff
 
-See [architecture](docs/architecture.md), [database schema](docs/database-schema.md), [implementation plan](docs/implementation-plan.md) and [tasks](TASKS.md). No authentication, order creation, studio editor, printing, AI integration, installer or production readiness claim is included. UI primitives are local; full shadcn component adoption is deferred until broader module work needs them. Dependencies use permissive licenses; see [dependency notes](docs/dependencies.md).
+See [architecture](docs/architecture.md), [database schema](docs/database-schema.md), [implementation plan](docs/implementation-plan.md) and [tasks](TASKS.md). No authentication, order creation, arbitrary drag-and-drop design editor, native printing, AI integration, installer or production readiness claim is included. UI primitives are local; full shadcn component adoption is deferred until broader module work needs them. Dependencies use permissive licenses; see [dependency notes](docs/dependencies.md).

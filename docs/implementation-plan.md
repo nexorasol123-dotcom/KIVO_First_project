@@ -5,4 +5,6 @@
 3. Connect real order, payment, queue and inquiry writers to shared persistence after their modules are reviewed.
 4. Add authentication, device integrations and installer hardening in separate reviewed work.
 
-Only item 1 is authorized by the dashboard-only request. Full master brief remains future work.
+5. Certificate Studio extension (authorized by the follow-up request): original template library, personalization, local drafts, logo import, CSV recipients, A4 PDF export and Kivo Technologies branding. Advanced shared Fabric editing, Excel import and print submission remain future work.
+
+The initial dashboard request and subsequent Certificate Studio request define the current delivery. The remainder of the full master brief stays future work.

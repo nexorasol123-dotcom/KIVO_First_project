@@ -6,4 +6,6 @@ Electron main owns a SQLite database via sql.js and Drizzle. The database file r
 
 Dashboard service computes metrics from persisted orders, payments, jobs and inquiries. Empty databases show honest zero states. Browser preview uses an explicitly labelled opt-in fixture, never production sample data. Printer and AI connections report unconfigured, because their integrations are outside this scope.
 
-Future teammates can add modules under apps and packages without changing the dashboard contract. No Express server, authentication, printing engine or customer portal is included in this dashboard-only delivery.
+Certificate Studio lives in src/features/certificates. One SVG renderer powers original template thumbnails, live previews and 300 DPI PDF artwork. A dynamic pdf-lib import handles PDF creation. Drafts and favorites use validated, device-local browser storage; dashboard business records remain separate in SQLite. Hash navigation preserves editor state when switching to the dashboard, and the IPC origin check accepts same-document hashes without allowing a different file or query string. Branding belongs to Kivo Technologies.
+
+Future teammates can add modules under apps and packages without changing the dashboard contract. No Express server, authentication, native printing engine or customer portal is included in this delivery. See certificate-studio.md for the certificate data contract and limits.

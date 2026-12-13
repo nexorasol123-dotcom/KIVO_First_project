@@ -44,7 +44,7 @@ app.whenReady().then(async () => {
     ipcMain.handle("dashboard:read", (event) => {
       if (
         event.senderFrame !== event.sender.mainFrame ||
-        event.senderFrame.url !== expected
+        event.senderFrame.url.split("#")[0] !== expected
       )
         throw new Error("Untrusted dashboard request");
       return database.read();

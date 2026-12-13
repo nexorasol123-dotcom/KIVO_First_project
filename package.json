@@ -15,6 +15,7 @@
     "test": "npm run test -w @printflow/desktop",
     "build": "npm run build -w @printflow/desktop",
     "test:browser": "node scripts/smoke.mjs",
-    "test:desktop": "node scripts/smoke-electron.mjs"
+    "test:desktop": "node scripts/smoke-electron.mjs",
+    "test:certificates": "node scripts/smoke-certificates.mjs"
   }
 }
