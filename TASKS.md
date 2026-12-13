@@ -10,4 +10,4 @@
 - [x] Electron startup and bridge smoke check
 - [x] Git and collaboration documentation
 - [x] Dependency audit: zero reported vulnerabilities
-- [ ] Push to user-selected GitHub repository
+- [x] Push to user-selected GitHub repository (`main`)
