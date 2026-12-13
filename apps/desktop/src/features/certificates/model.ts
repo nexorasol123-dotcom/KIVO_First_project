@@ -1,3 +1,4 @@
+import { validLayout, type CertificateLayout } from "./layout";
 export type Category =
   | "Completion"
   | "Achievement"
@@ -177,6 +178,9 @@ export interface CertificateFields {
   accent: string;
   font: "serif" | "sans" | "sinhala" | "script";
   logo: string;
+  signature: string;
+  signature2: string;
+  layout: CertificateLayout;
 }
 export interface SavedDesign {
   id: string;
@@ -259,6 +263,9 @@ export function initialFields(t: CertificateTemplate): CertificateFields {
           ? "script"
           : "serif",
     logo: "",
+    signature: "",
+    signature2: "",
+    layout: {},
   };
 }
 export function validFields(value: unknown): value is CertificateFields {
@@ -286,12 +293,20 @@ export function validFields(value: unknown): value is CertificateFields {
     accent: 7,
     font: 7,
     logo: 2800000,
+    signature: 2800000,
+    signature2: 2800000,
   };
   return (
     Object.entries(limits).every(
       ([key, max]) =>
         typeof fields[key] === "string" &&
         (fields[key] as string).length <= max,
+    ) &&
+    validLayout(fields.layout) &&
+    [fields.signature, fields.signature2].every(
+      (value) =>
+        !value ||
+        /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(value)),
     ) &&
     /^#[0-9a-f]{6}$/i.test(String(fields.accent)) &&
     ["en", "si"].includes(String(fields.language)) &&

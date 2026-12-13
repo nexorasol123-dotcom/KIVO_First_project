@@ -16,6 +16,12 @@ For bulk creation, open the **Bulk create / සමූහ නිර්මාණ**
 
 Saved designs and favorites stay in local browser storage. They do not synchronize to the SQLite business database or other teammates. See [Certificate Studio details](docs/certificate-studio.md) for import limits and implementation scope.
 
+### Position, size and signatures
+
+Click certificate text or an image in the live preview, or select it from **Element** above the canvas. Drag it to reposition it; arrow keys nudge the selected element and Shift + arrows moves faster. Font sizes use real PDF points. Logo/signature sizes use percentages, preserving image proportions. **Reset selected** restores one item; **Reset layout** restores all sizes/positions without changing entered text or uploaded images.
+
+In **Design / සැලසුම**, use **Logo size** and upload primary/secondary signature images. PNG transparency is preserved. JPG signatures are converted locally into PNG, with an optional **Remove white paper from JPG uploads** setting applied during upload. Signature images are normalized to a maximum 1200 × 400 bounding box; files are limited to 2 MB / 20 megapixels. Move signature images directly on the canvas and resize them from their controls. Layout adjustments, font sizes and PNG signatures persist in saved designs and apply to individual/bulk PDF exports. Manually enlarged or moved elements can overlap; review the live preview before printing.
+
 ## Run
 
 Install Node.js 22.13+ and Git. From the repository root:
@@ -49,6 +55,7 @@ npm run test:browser
 npm run test:desktop
 npm run test:certificates
 npm run test:sinhala
+npm run test:editing
 ```
 
 The desktop smoke check uses a hidden window and an isolated temporary database. Screenshots are saved in the ignored artifacts directory.
@@ -74,4 +81,4 @@ Open a pull request into main and have a teammate review it. Merge after CI pass
 
 ## Scope and handoff
 
-See [architecture](docs/architecture.md), [database schema](docs/database-schema.md), [implementation plan](docs/implementation-plan.md) and [tasks](TASKS.md). No authentication, order creation, arbitrary drag-and-drop design editor, native printing, AI integration, installer or production readiness claim is included. UI primitives are local; full shadcn component adoption is deferred until broader module work needs them. Dependencies use permissive licenses; see [dependency notes](docs/dependencies.md).
+See [architecture](docs/architecture.md), [database schema](docs/database-schema.md), [implementation plan](docs/implementation-plan.md) and [tasks](TASKS.md). No authentication, order creation, arbitrary canvas-object creation/layer editor, native printing, AI integration, installer or production readiness claim is included. UI primitives are local; full shadcn component adoption is deferred until broader module work needs them. Dependencies use permissive licenses; see [dependency notes](docs/dependencies.md).

@@ -35,3 +35,10 @@ Drafts are local browser storage, PDFs use rasterized text, and advanced Fabric 
 - A generated Sinhala PDF was independently rendered with PyMuPDF and inspected for Sinhala glyphs, line wrapping, signatures and paper borders. Intermediate SVGs contain their font data; no external font requests are needed.
 - The native Electron smoke test also exported a Sinhala portrait PDF using built file assets, saving only into the isolated temporary test directory. Desktop isolation and SQLite IPC checks continue to pass. No production printer was used.
 - Build includes OFL font notices from public/legal. Vite reports a size advisory for the on-demand inline font-data chunk; the dashboard bundle remains separate.
+
+## Font/image sizing, signatures and direct positioning
+
+- TypeScript/ESLint, production build and all 16 unit/integration tests passed. Editing tests cover bounded/finite layout values, physical font-size conversion, page-constrained drag deltas, normalized PNG signature data and white-paper/ink transparency.
+- The editing browser check exercised normal character-by-character font-size entry, pointer movement in both axes, keyboard nudges, logo scaling, JPG-to-PNG conversion with transparent paper, two signatures, signature scaling, saved-layout restoration and selected-element reset. It verified an edited PDF export and a 390px layout without browser errors.
+- Sinhala/premium certificate, existing certificate and dashboard browser regression suites passed. The native hidden Electron smoke check also continued to export a valid Sinhala portrait PDF with renderer isolation and local SQLite access intact.
+- An edited certificate PDF was independently rendered with PyMuPDF and visually inspected. Font changes, moved text, resized logo and both signature images appeared in exported artwork; selection UI was absent from the PDF. Manual positions/sizes remain operator-controlled, including potential content overlaps.

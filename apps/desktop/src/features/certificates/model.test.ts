@@ -70,6 +70,9 @@ describe("language defaults and saved-draft migration", () => {
             "footer",
             "signatory2",
             "role2",
+            "layout",
+            "signature",
+            "signature2",
           ].includes(key),
       ),
     );
@@ -91,6 +94,8 @@ describe("language defaults and saved-draft migration", () => {
       expect(designs[0].fields.recipient).toBe("Existing customer");
       expect(designs[0].fields.heading).toBe("CERTIFICATE");
       expect(designs[0].fields.language).toBe("en");
+      expect(designs[0].fields.layout).toEqual({});
+      expect(designs[0].fields.signature).toBe("");
     } finally {
       vi.unstubAllGlobals();
     }

@@ -5,6 +5,7 @@ import {
   type CertificateTemplate,
 } from "./model";
 import { AwardSeal, PremiumDecoration } from "./PremiumDecoration";
+import { applyLayout } from "./applyLayout";
 
 const sinhalaFamily = "Noto Sans Sinhala, Arial, sans-serif";
 const segmenter = new Intl.Segmenter("si", { granularity: "grapheme" });
@@ -32,9 +33,11 @@ function paragraph(
   width: number,
   maxLines: number,
   family: string,
+  exact = false,
 ) {
   let lines: string[] = [];
-  for (; size >= 10; size--) {
+  const minimum = exact ? size : 10;
+  for (; size >= minimum; size--) {
     lines = [];
     for (const block of text.split("\n")) {
       let line = "";
@@ -56,9 +59,9 @@ function paragraph(
       }
       if (line) lines.push(line);
     }
-    if (lines.length <= maxLines) break;
+    if (exact || lines.length <= maxLines) break;
   }
-  return { lines, size: Math.max(10, size) };
+  return { lines, size: Math.max(minimum, size) };
 }
 export function CertificateArtwork({
   template,
@@ -109,10 +112,11 @@ export function CertificateArtwork({
   const date = formatCertificateDate(fields.date, fields.language);
   const body = paragraph(
     fields.message,
-    si ? 20 : 17,
+    fields.layout.message?.fontSize || (si ? 20 : 17),
     usable,
     portrait ? 7 : 4,
     bodyFont,
+    Boolean(fields.layout.message?.fontSize),
   );
   const nameY = portrait ? 470 : 440;
   const courseY = portrait ? 552 : 613;
@@ -125,7 +129,10 @@ export function CertificateArtwork({
     : fields.font === "sans"
       ? "Arial"
       : "Georgia";
-  return (
+  const hasSecond = Boolean(fields.signatory2 || fields.signature2);
+  const primaryX = portrait && !hasSecond ? leftX : rightX;
+  const logoY = portrait ? 68 : template.style === "regal" ? 40 : 67;
+  const artwork = (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox={`0 0 ${w} ${h}`}
@@ -246,6 +253,10 @@ export function CertificateArtwork({
       <g textAnchor="middle" fontFamily={bodyFont} fill="#30383d">
         {fields.logo ? (
           <image
+            data-element="logo"
+            data-kind="image"
+            data-anchor-x={headX}
+            data-anchor-y={logoY + 37.5}
             href={fields.logo}
             x={headX - 47}
             y={portrait ? 68 : template.style === "regal" ? 40 : 67}
@@ -255,6 +266,12 @@ export function CertificateArtwork({
           />
         ) : (
           <g
+            data-element="logo"
+            data-kind="image"
+            data-anchor-x={headX}
+            data-anchor-y={
+              portrait ? 112 : template.style === "regal" ? 79 : 106
+            }
             transform={`translate(${headX} ${portrait ? 112 : template.style === "regal" ? 79 : 106})`}
             fill="none"
             stroke={c}
@@ -283,6 +300,7 @@ export function CertificateArtwork({
           </g>
         )}
         <text
+          data-element="organization"
           x={headX}
           y={portrait ? 211 : template.style === "regal" ? 139 : 169}
           fontSize={fit(
@@ -297,6 +315,7 @@ export function CertificateArtwork({
           {org.toUpperCase()}
         </text>
         <text
+          data-element="heading"
           x={headX}
           y={portrait ? 294 : 267}
           fontFamily={headingFont}
@@ -312,6 +331,7 @@ export function CertificateArtwork({
           {fields.heading}
         </text>
         <text
+          data-element="title"
           x={headX}
           y={portrait ? 340 : 312}
           fontSize={fit(
@@ -331,6 +351,7 @@ export function CertificateArtwork({
           opacity=".6"
         />
         <text
+          data-element="presentation"
           x={x}
           y={portrait ? 404 : 358}
           fontSize={fit(fields.presentation, si ? 19 : 13, usable, bodyFont)}
@@ -340,6 +361,7 @@ export function CertificateArtwork({
           {fields.presentation}
         </text>
         <text
+          data-element="recipient"
           x={x}
           y={nameY}
           fontFamily={nameFont}
@@ -353,6 +375,7 @@ export function CertificateArtwork({
           {name}
         </text>
         <path
+          data-follow="recipient"
           d={`M${x - usable * 0.3} ${nameY + 21}h${usable * 0.6}`}
           stroke={c}
           strokeWidth=".8"
@@ -360,6 +383,7 @@ export function CertificateArtwork({
         />
         {!portrait && (
           <text
+            data-element="course"
             x={x}
             y={courseY}
             fontFamily={si ? bodyFont : "Georgia"}
@@ -376,6 +400,7 @@ export function CertificateArtwork({
         )}
         {portrait && (
           <text
+            data-element="course"
             x={x}
             y={courseY}
             fontFamily={si ? bodyFont : "Georgia"}
@@ -390,7 +415,13 @@ export function CertificateArtwork({
             {course}
           </text>
         )}
-        <text x={x} y={bodyY} fontSize={body.size} fill="#777b80">
+        <text
+          data-element="message"
+          x={x}
+          y={bodyY}
+          fontSize={body.size}
+          fill="#777b80"
+        >
           {body.lines.map((line, i) => (
             <tspan
               key={i}
@@ -401,31 +432,72 @@ export function CertificateArtwork({
             </tspan>
           ))}
         </text>
+        {fields.signature && (
+          <image
+            data-element="signature"
+            data-kind="image"
+            data-anchor-x={primaryX}
+            data-anchor-y={sigY - 51}
+            href={fields.signature}
+            x={primaryX - 85}
+            y={sigY - 78}
+            width="170"
+            height="54"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        )}
+        {fields.signature2 && (
+          <image
+            data-element="signature2"
+            data-kind="image"
+            data-anchor-x={leftX}
+            data-anchor-y={sigY - 51}
+            href={fields.signature2}
+            x={leftX - 85}
+            y={sigY - 78}
+            width="170"
+            height="54"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        )}
         <text
+          data-element={
+            hasSecond ? "signatory2" : portrait ? "signatory" : "date"
+          }
           x={leftX}
           y={sigY}
           fontSize={fit(
-            fields.signatory2 ||
-              (!portrait
+            hasSecond
+              ? fields.signatory2
+              : !portrait
                 ? date
                 : fields.signatory ||
-                  (si ? "අත්සන්කරුගේ නම" : "Signatory name")),
+                  (si ? "අත්සන්කරුගේ නම" : "Signatory name"),
             si ? 18 : 19,
             portrait ? 270 : 310,
             bodyFont,
           )}
         >
-          {fields.signatory2 ||
-            (!portrait
+          {hasSecond
+            ? fields.signatory2
+            : !portrait
               ? date
-              : fields.signatory || (si ? "අත්සන්කරුගේ නම" : "Signatory name"))}
+              : fields.signatory || (si ? "අත්සන්කරුගේ නම" : "Signatory name")}
         </text>
-        <path d={`M${leftX - 110} ${sigY + 19}h220`} stroke={c} opacity=".5" />
+        <path
+          data-follow={
+            hasSecond ? "signatory2" : portrait ? "signatory" : "date"
+          }
+          d={`M${leftX - 110} ${sigY + 19}h220`}
+          stroke={c}
+          opacity=".5"
+        />
         <text
+          data-element={hasSecond ? "role2" : portrait ? "role" : "dateLabel"}
           x={leftX}
           y={sigY + 48}
           fontSize={fit(
-            fields.signatory2
+            hasSecond
               ? fields.role2
               : portrait
                 ? fields.role
@@ -436,18 +508,15 @@ export function CertificateArtwork({
           )}
           letterSpacing={si ? 0 : 1}
         >
-          {fields.signatory2
-            ? fields.role2
-            : portrait
-              ? fields.role
-              : fields.dateLabel}
+          {hasSecond ? fields.role2 : portrait ? fields.role : fields.dateLabel}
         </text>
         <text
+          data-element={portrait && !hasSecond ? "date" : "signatory"}
           x={rightX}
           y={sigY}
           fontSize={fit(
             portrait
-              ? fields.signatory2
+              ? hasSecond
                 ? fields.signatory
                 : date
               : fields.signatory || (si ? "අත්සන්කරුගේ නම" : "Signatory name"),
@@ -457,33 +526,51 @@ export function CertificateArtwork({
           )}
         >
           {portrait
-            ? fields.signatory2
+            ? hasSecond
               ? fields.signatory
               : date
             : fields.signatory || (si ? "අත්සන්කරුගේ නම" : "Signatory name")}
         </text>
-        <path d={`M${rightX - 110} ${sigY + 19}h220`} stroke={c} opacity=".5" />
+        <path
+          data-follow={portrait && !hasSecond ? "date" : "signatory"}
+          d={`M${rightX - 110} ${sigY + 19}h220`}
+          stroke={c}
+          opacity=".5"
+        />
         <text
+          data-element={portrait && !hasSecond ? "dateLabel" : "role"}
           x={rightX}
           y={sigY + 48}
           fontSize={fit(
-            portrait && !fields.signatory2 ? fields.dateLabel : fields.role,
+            portrait && !hasSecond ? fields.dateLabel : fields.role,
             si ? 15 : 10,
             280,
             bodyFont,
           )}
           letterSpacing={si ? 0 : 1}
         >
-          {portrait && !fields.signatory2 ? fields.dateLabel : fields.role}
+          {portrait && !hasSecond ? fields.dateLabel : fields.role}
         </text>
-        {fields.signatory2 && (
+        {hasSecond && (
           <text
+            data-element="date"
             x={x}
-            y={portrait ? 1100 : 773}
+            y={portrait ? 1080 : 760}
             fontSize={si ? 14 : 11}
             fill="#777b80"
           >
-            {fields.dateLabel}: {date}
+            {date}
+          </text>
+        )}
+        {hasSecond && (
+          <text
+            data-element="dateLabel"
+            x={x}
+            y={portrait ? 1105 : 781}
+            fontSize={fit(fields.dateLabel, si ? 13 : 10, usable, bodyFont)}
+            fill="#777b80"
+          >
+            {fields.dateLabel}
           </text>
         )}
         {!portrait &&
@@ -505,16 +592,18 @@ export function CertificateArtwork({
             </g>
           )}
         <text
+          data-element="footer"
           x={portrait ? 424 : x}
-          y={portrait ? 1140 : fields.signatory2 ? 804 : 774}
+          y={portrait ? 1140 : hasSecond ? 804 : 774}
           fontSize={fit(fields.footer, si ? 13 : 10, usable, bodyFont)}
           fill="#8b8c8d"
         >
           {fields.footer}
         </text>
         <text
+          data-element="serial"
           x={portrait ? 424 : x}
-          y={portrait ? 1163 : fields.signatory2 ? 823 : 802}
+          y={portrait ? 1163 : hasSecond ? 823 : 802}
           fontSize="10"
           letterSpacing="1"
           fill="#8b8c8d"
@@ -524,4 +613,5 @@ export function CertificateArtwork({
       </g>
     </svg>
   );
+  return applyLayout(artwork, fields.layout);
 }

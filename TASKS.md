@@ -32,3 +32,13 @@
 - [x] Sinhala CSV headers/recipients and legacy saved-design migration
 - [x] Twelve unit/integration tests, browser regressions, Sinhala single/bulk PDF and native Electron export checks
 - [x] Push updates to the Certificate Studio pull request (`feature/certificate-studio`)
+
+# Direct certificate editing
+
+- [x] Per-element font sizing in PDF points and image scaling controls
+- [x] Pointer/touch drag, keyboard nudging, page bounds and reset controls
+- [x] Logo resizing and movable logo/signature elements
+- [x] Two signature PNG/JPG uploads, local PNG normalization and optional JPG paper removal
+- [x] Persist layout/font/image edits with backwards-compatible saved designs
+- [x] Unit/integration checks and real browser editing/save/export verification
+- [x] Final regressions, desktop verification and GitHub handoff (`feature/certificate-studio`)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -42,7 +42,16 @@ import {
   type SavedDesign,
 } from "./model";
 import { createCertificatePdf, downloadFile } from "./export";
+import {
+  InteractivePreview,
+  type ElementInspection,
+} from "./InteractivePreview";
+import { LayoutControls } from "./LayoutControls";
+import { SignatureControls } from "./SignatureControls";
+import { readSignature } from "./signatures";
+import type { ElementId, ElementLayout } from "./layout";
 import "./certificates.css";
+import "./editing.css";
 
 const sample = {
   ...initialFields(templates[0]),
@@ -131,6 +140,12 @@ export default function CertificateStudio({
   const [recipientIndex, setRecipientIndex] = useState(0);
   const [csvName, setCsvName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const editorBusy = busy || imageBusy;
+  const [selectedElement, setSelectedElement] = useState<ElementId | null>(
+    null,
+  );
+  const [inspection, setInspection] = useState<ElementInspection | null>(null);
   const si = fields.language === "si";
   const l = (en: string, sinhala: string) => (si ? sinhala : en);
   const orientation =
@@ -138,7 +153,6 @@ export default function CertificateStudio({
   const [progress, setProgress] = useState(0);
   const [issue, setIssue] = useState("");
   const cancelRef = useRef<AbortController | null>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
   const filtered = templates.filter(
     (t) =>
       (category === "All templates" || t.category === category) &&
@@ -162,7 +176,7 @@ export default function CertificateStudio({
     setIssue("");
   }
   function openTemplate(next: CertificateTemplate) {
-    if (busy) return;
+    if (editorBusy) return;
     if (
       dirty &&
       !window.confirm(
@@ -172,6 +186,7 @@ export default function CertificateStudio({
       return;
     setTemplate(next);
     setFields(initialFields(next));
+    setSelectedElement(null);
     setSavedId("");
     setDirty(false);
     setRecipients([]);
@@ -190,6 +205,7 @@ export default function CertificateStudio({
       return;
     setTemplate(templates.find((t) => t.id === design.templateId)!);
     setFields({ ...design.fields });
+    setSelectedElement(null);
     setSavedId(design.id);
     setDirty(false);
     setRecipients([]);
@@ -243,7 +259,7 @@ export default function CertificateStudio({
       notify("Certificate design saved on this device.");
     } catch {
       setIssue(
-        "Could not save this design. Device storage may be full; try removing the uploaded logo or deleting an older design.",
+        "Could not save this design. Device storage may be full; try removing a logo/signature image or deleting an older design.",
       );
     }
   }
@@ -269,6 +285,7 @@ export default function CertificateStudio({
   }
   async function importLogo(file?: File) {
     if (!file) return;
+    setImageBusy(true);
     try {
       if (
         !["image/png", "image/jpeg"].includes(file.type) ||
@@ -292,6 +309,8 @@ export default function CertificateStudio({
       setIssue(
         error instanceof Error ? error.message : "Could not open this image.",
       );
+    } finally {
+      setImageBusy(false);
     }
   }
   async function importCsv(file?: File) {
@@ -359,14 +378,67 @@ export default function CertificateStudio({
       cancelRef.current = null;
     }
   }
-  const previewFields = recipients.length
-    ? {
-        ...fields,
-        recipient: recipients[recipientIndex].name,
-        course: recipients[recipientIndex].course || fields.course,
-        serial: `${fields.serial}-${String(recipientIndex + 1).padStart(3, "0")}`,
-      }
-    : fields;
+  function editLayout(id: ElementId, patch: ElementLayout) {
+    setFields((f) => ({
+      ...f,
+      layout: { ...f.layout, [id]: { ...f.layout[id], ...patch } },
+    }));
+    setDirty(true);
+    setIssue("");
+  }
+  function resetLayout(id?: ElementId) {
+    if (
+      !id &&
+      !window.confirm(
+        "Reset all element positions, font sizes and image sizes to the template defaults?",
+      )
+    )
+      return;
+    setFields((f) => {
+      const layout = { ...f.layout };
+      if (id) delete layout[id];
+      return { ...f, layout: id ? layout : {} };
+    });
+    setDirty(true);
+  }
+  async function importSignature(
+    key: "signature" | "signature2",
+    file: File,
+    removePaper: boolean,
+  ) {
+    setImageBusy(true);
+    setIssue("");
+    try {
+      const png = await readSignature(file, removePaper);
+      update(key, png);
+      setSelectedElement(key);
+      notify(
+        file.type === "image/jpeg"
+          ? "JPG signature converted to PNG and added."
+          : "PNG signature added with transparency preserved.",
+      );
+    } catch (error) {
+      setIssue(
+        error instanceof Error
+          ? error.message
+          : "Could not read this signature image.",
+      );
+    } finally {
+      setImageBusy(false);
+    }
+  }
+  const previewFields = useMemo(
+    () =>
+      recipients.length
+        ? {
+            ...fields,
+            recipient: recipients[recipientIndex].name,
+            course: recipients[recipientIndex].course || fields.course,
+            serial: `${fields.serial}-${String(recipientIndex + 1).padStart(3, "0")}`,
+          }
+        : fields,
+    [fields, recipients, recipientIndex],
+  );
   return (
     <main
       className="certificate-studio"
@@ -380,7 +452,7 @@ export default function CertificateStudio({
               <button
                 className="studio-back"
                 onClick={() => setEditing(false)}
-                disabled={busy}
+                disabled={editorBusy}
               >
                 <ArrowLeft size={14} />
                 All templates
@@ -400,14 +472,18 @@ export default function CertificateStudio({
               </p>
             </div>
             <div className="studio-heading-buttons">
-              <button className="button" onClick={saveDesign} disabled={busy}>
+              <button
+                className="button"
+                onClick={saveDesign}
+                disabled={editorBusy}
+              >
                 <Save size={15} />
                 Save design
               </button>
               <button
                 className="studio-primary"
                 onClick={exportPdf}
-                disabled={busy}
+                disabled={editorBusy}
               >
                 {busy ? (
                   <LoaderCircle className="spin" size={16} />
@@ -445,15 +521,27 @@ export default function CertificateStudio({
                   {orientation === "portrait" ? "210 × 297 mm" : "297 × 210 mm"}
                 </span>
               </div>
-              <div
-                className={`certificate-canvas ${orientation === "portrait" ? "is-portrait" : ""}`}
-                ref={previewRef}
-              >
-                <CertificateArtwork
-                  template={template}
-                  fields={previewFields}
-                />
-              </div>
+              <LayoutControls
+                selected={selectedElement}
+                onSelect={setSelectedElement}
+                layout={fields.layout}
+                onEdit={editLayout}
+                onReset={resetLayout}
+                inspection={inspection}
+                portrait={orientation === "portrait"}
+                si={si}
+                disabled={editorBusy}
+              />
+              <InteractivePreview
+                template={template}
+                fields={previewFields}
+                selected={selectedElement}
+                onSelect={setSelectedElement}
+                onEdit={editLayout}
+                onInspect={setInspection}
+                disabled={editorBusy}
+                ready={fontsReady}
+              />
               <div className="preview-bottom">
                 <span>
                   <ShieldCheck size={14} />
@@ -501,7 +589,7 @@ export default function CertificateStudio({
                 <select
                   aria-label="Certificate language"
                   value={fields.language}
-                  disabled={busy}
+                  disabled={editorBusy}
                   onChange={(e) => {
                     setFields((f) => ({
                       ...f,
@@ -546,7 +634,7 @@ export default function CertificateStudio({
                   </button>
                 ))}
               </div>
-              <fieldset disabled={busy} className="certificate-fieldset">
+              <fieldset disabled={editorBusy} className="certificate-fieldset">
                 {panel === "content" ? (
                   <div className="certificate-form">
                     <div className="form-section-title">
@@ -800,6 +888,39 @@ export default function CertificateStudio({
                         Remove logo
                       </button>
                     )}
+                    <label className="logo-size-control">
+                      {l("Logo size", "ලාංඡනයේ ප්‍රමාණය")}
+                      <div>
+                        <input
+                          aria-label="Logo size percent"
+                          type="range"
+                          min="20"
+                          max="300"
+                          step="5"
+                          value={Math.round(
+                            (fields.layout.logo?.scale || 1) * 100,
+                          )}
+                          onChange={(e) =>
+                            editLayout("logo", {
+                              scale: Number(e.target.value) / 100,
+                            })
+                          }
+                        />
+                        <span>
+                          {Math.round((fields.layout.logo?.scale || 1) * 100)}%
+                        </span>
+                      </div>
+                    </label>
+                    <SignatureControls
+                      fields={fields}
+                      onImport={(key, file, remove) =>
+                        void importSignature(key, file, remove)
+                      }
+                      onRemove={(key) => update(key, "")}
+                      onEdit={editLayout}
+                      disabled={editorBusy}
+                      loading={imageBusy}
+                    />
                     <div className="design-note">
                       <ShieldCheck size={17} />
                       <p>

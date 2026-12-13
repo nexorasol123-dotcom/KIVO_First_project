@@ -17,6 +17,7 @@
     "test:browser": "node scripts/smoke.mjs",
     "test:desktop": "node scripts/smoke-electron.mjs",
     "test:certificates": "node scripts/smoke-certificates.mjs",
-    "test:sinhala": "node scripts/smoke-sinhala-certificates.mjs"
+    "test:sinhala": "node scripts/smoke-sinhala-certificates.mjs",
+    "test:editing": "node scripts/smoke-certificate-editing.mjs"
   }
 }

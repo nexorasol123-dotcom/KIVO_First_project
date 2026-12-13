@@ -10,4 +10,6 @@ Certificate Studio lives in src/features/certificates. One SVG renderer powers o
 
 The premium/Sinhala extension adds template-specific orientation and document language/wording fields. A shared decoration component supplies original premium frames. Measured text layout uses bundled local fonts, while export embeds those fonts in its intermediate SVG. Old drafts receive defaults for the new fields without overwriting entered content. No business-database migration is required.
 
+Direct editing uses stable element IDs and validated document layout overrides. InteractivePreview translates pointer coordinates into SVG design units and keeps editor selection overlays outside exported SVGs. applyLayout applies the same positions/font sizes/image scales in preview and PDF. Signature image normalization runs on local browser canvas; JPEG uploads become PNG and may remove light paper backgrounds. Existing PNG alpha is retained. This feature adds no runtime dependency or backend endpoint.
+
 Future teammates can add modules under apps and packages without changing the dashboard contract. No Express server, authentication, native printing engine or customer portal is included in this delivery. See certificate-studio.md for the certificate data contract and limits.
