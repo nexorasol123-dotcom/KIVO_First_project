@@ -9,7 +9,9 @@ import {
   pageSizes,
   pointsPerMillimeter,
   sheetLayout,
+  sheetSerialIndices,
   type Artwork,
+  type NumberingOrder,
 } from "../numbering";
 import "./numbering-studio.css";
 
@@ -69,6 +71,7 @@ async function loadArtwork(file: File): Promise<LoadedArtwork> {
 
 export default function NumberingStudio() {
   const [fields, setFields] = useState(initialFields);
+  const [order, setOrder] = useState<NumberingOrder>("sheet");
   const [paper, setPaper] = useState<keyof typeof pageSizes>("A4");
   const [landscape, setLandscape] = useState(false);
   const [artwork, setArtwork] = useState<LoadedArtwork>();
@@ -112,9 +115,13 @@ export default function NumberingStudio() {
   const perSheet = sheet?.cells.length ?? 0;
   const sheetCount = seriesValid && perSheet ? Math.ceil(count / perSheet) : 0;
   const currentPage = sheetCount ? Math.min(previewPage, sheetCount - 1) : 0;
-  const firstItem = currentPage * perSheet;
-  const itemsOnSheet = sheetCount ? Math.min(perSheet, count - firstItem) : 0;
-  const previewSerial = itemsOnSheet && affixesValid ? formatSerial(start + firstItem * step, digits, prefix, suffix) : "";
+  const previewItems = useMemo(
+    () => sheetCount ? sheetSerialIndices(currentPage, count, perSheet, order) : [],
+    [currentPage, count, perSheet, order, sheetCount],
+  );
+  const firstPreviewSerial = previewItems.length && affixesValid
+    ? formatSerial(start + previewItems[0] * step, digits, prefix, suffix)
+    : "";
   const x = left * pointsPerMillimeter;
   // Top is the upper edge of the nominal text box. Canvas and PDF share the baseline.
   const baseline = top * pointsPerMillimeter + fontSize;
@@ -141,19 +148,19 @@ export default function NumberingStudio() {
     context.lineWidth = 0.65;
     context.setLineDash([3, 3]);
     sheet.cells.forEach((cell, index) => {
-      if (index < itemsOnSheet) {
+      if (index < previewItems.length) {
         if (fitted && artwork) {
           context.drawImage(artwork.canvas, cell.x + fitted.x, cell.y + fitted.y, fitted.width, fitted.height);
         }
         if (positionValid && affixesValid) {
-          const serial = formatSerial(start + (firstItem + index) * step, digits, prefix, suffix);
+          const serial = formatSerial(start + previewItems[index] * step, digits, prefix, suffix);
           context.fillText(serial, cell.x + x, cell.y + baseline);
         }
       }
       context.strokeRect(cell.x, cell.y, sheet.cellWidth, sheet.cellHeight);
     });
     setOverflow(positionValid && affixesValid && x + context.measureText(lastSerial).width > sheet.cellWidth);
-  }, [artwork, affixesValid, baseline, digits, firstItem, fontSize, height, itemsOnSheet, lastSerial, positionValid, prefix, scale, scaleValid, sheet, start, step, suffix, width, x]);
+  }, [artwork, affixesValid, baseline, digits, fontSize, height, lastSerial, positionValid, prefix, previewItems, scale, scaleValid, sheet, start, step, suffix, width, x]);
 
   const error = !seriesValid ? `Enter a valid start, step, digit width and a quantity of 1–${maxSerials}.`
     : !affixesValid ? "Use printable English letters, numbers or symbols in the prefix and suffix."
@@ -202,7 +209,7 @@ export default function NumberingStudio() {
   function download() {
     if (error || loading || !sheet) return;
     const serials = Array.from({ length: count }, (_, index) => formatSerial(start + index * step, digits, prefix, suffix));
-    const pdf = numberedPdf(sheet, { x, baseline, fontSize }, serials, artwork, scale);
+    const pdf = numberedPdf(sheet, { x, baseline, fontSize }, serials, { artwork, artworkScale: scale, order });
     const url = URL.createObjectURL(pdf);
     const link = document.createElement("a");
     link.href = url;
@@ -262,7 +269,22 @@ export default function NumberingStudio() {
                 Suffix
                 <input value={suffix} onChange={(event) => setField("suffix", event.target.value)} maxLength={30} />
               </label>
+              <label className="numbering-field-wide">
+                Numbering order
+                <select value={order} aria-describedby="numbering-order-help" onChange={(event) => {
+                  setOrder(event.target.value as NumberingOrder);
+                  setExported(false);
+                }}>
+                  <option value="sheet">Sheet by sheet</option>
+                  <option value="cut-stack">Cut &amp; stack</option>
+                </select>
+              </label>
             </div>
+            <p id="numbering-order-help" className="numbering-help">
+              {order === "cut-stack"
+                ? "Numbers continue in the same position across sheets. After cutting the stack, collect piles left to right, starting with the top row."
+                : "Numbers run left to right across each row before continuing onto the next sheet."}
+            </p>
             {seriesValid && affixesValid && (
               <div className="numbering-range"><span>First <b>{firstSerial}</b></span><span>Last <b>{lastSerial}</b></span></div>
             )}
@@ -374,7 +396,7 @@ export default function NumberingStudio() {
           <div className="numbering-preview-area">
             <canvas ref={canvasRef} width={Math.round(width * 2)} height={Math.round(height * 2)}
               style={{ width: `min(100%, ${width / height * 500}px)` }} onClick={placeSerial}
-              role="img" aria-label={previewSerial ? `Sheet preview with ${itemsOnSheet} items starting at ${previewSerial}` : "Blank sheet preview"} />
+              role="img" aria-label={firstPreviewSerial ? `Sheet preview with ${previewItems.length} items starting at ${firstPreviewSerial}` : "Blank sheet preview"} />
           </div>
           <div className="numbering-preview-footer" aria-live="polite">
             {sheet && (

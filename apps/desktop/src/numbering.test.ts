@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fitArtwork, formatSerial, numberedPdf, sheetLayout } from "./numbering";
+import { fitArtwork, formatSerial, numberedPdf, sheetLayout, sheetSerialIndices } from "./numbering";
 
 it("pads serials to a minimum width and preserves larger values", () => {
   expect(formatSerial(5, 4, "INV-", "-A")).toBe("INV-0005-A");
@@ -28,7 +28,7 @@ it("writes a grid of serials, keeps the final sheet partial, and embeds artwork 
     sheet,
     { x: 10, baseline: 30, fontSize: 12 },
     ["INV-(0001)", "INV-\\0002", "INV-0003"],
-    { width: 200, height: 300, jpeg: image },
+    { artwork: { width: 200, height: 300, jpeg: image } },
   );
   const bytes = new Uint8Array(await pdf.arrayBuffer());
   const text = new TextDecoder("windows-1252").decode(bytes);
@@ -45,4 +45,26 @@ it("writes a grid of serials, keeps the final sheet partial, and embeds artwork 
   lines.slice(3, 11).forEach((line, index) => {
     expect(text.slice(Number(line.slice(0, 10)))).toMatch(new RegExp(`^${index + 1} 0 obj`));
   });
+});
+
+it("keeps consecutive numbers in the same cut position across 100 sheets", () => {
+  expect(sheetSerialIndices(0, 400, 4, "cut-stack")).toEqual([0, 100, 200, 300]);
+  expect(sheetSerialIndices(1, 400, 4, "cut-stack")).toEqual([1, 101, 201, 301]);
+  expect(sheetSerialIndices(99, 400, 4, "cut-stack")).toEqual([99, 199, 299, 399]);
+});
+
+it("exports each cut pile in order and leaves unused positions empty on uneven runs", async () => {
+  const sheet = sheetLayout({ width: 200, height: 300, columns: 2, rows: 2, margin: 0, gap: 0 });
+  if (!sheet) throw new Error("Expected a valid sheet layout");
+  const serials = Array.from({ length: 10 }, (_, index) => formatSerial(5 + index * 2, 3, "RC-", ""));
+  const pdf = numberedPdf(sheet, { x: 10, baseline: 30, fontSize: 12 }, serials, { order: "cut-stack" });
+  const contents = [...(await pdf.text()).matchAll(/\nstream\n([\s\S]*?)\nendstream/g)];
+  expect(contents.map(([, stream]) => [...stream.matchAll(/\((RC-\d+)\) Tj/g)].map(([, serial]) => serial))).toEqual([
+    ["RC-005", "RC-011", "RC-017", "RC-023"],
+    ["RC-007", "RC-013", "RC-019"],
+    ["RC-009", "RC-015", "RC-021"],
+  ]);
+  expect(contents[0][1]).toContain("10.000 270.000 Td (RC-005)");
+  expect(contents[1][1]).toContain("10.000 270.000 Td (RC-007)");
+  expect(contents[0][1]).toContain("110.000 120.000 Td (RC-023)");
 });

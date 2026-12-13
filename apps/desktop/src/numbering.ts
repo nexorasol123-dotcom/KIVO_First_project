@@ -6,6 +6,25 @@ export const pageSizes = {
 
 export const maxSerials = 1000;
 export const pointsPerMillimeter = 72 / 25.4;
+export type NumberingOrder = "sheet" | "cut-stack";
+
+export function sheetSerialIndices(
+  sheetIndex: number,
+  itemCount: number,
+  itemsPerSheet: number,
+  order: NumberingOrder,
+) {
+  const cutStack = order === "cut-stack";
+  const start = cutStack ? sheetIndex : sheetIndex * itemsPerSheet;
+  const stride = cutStack ? Math.ceil(itemCount / itemsPerSheet) : 1;
+  const indices: number[] = [];
+  for (let cell = 0; cell < itemsPerSheet; cell++) {
+    const item = start + cell * stride;
+    if (item >= itemCount) break;
+    indices.push(item);
+  }
+  return indices;
+}
 
 export function formatSerial(
   value: number,
@@ -85,13 +104,18 @@ type SerialPlacement = {
   fontSize: number;
 };
 
+type PdfOptions = {
+  artwork?: Artwork;
+  artworkScale?: number;
+  order?: NumberingOrder;
+};
+
 // Coordinates are in points from the top-left corner of the sheet or its item.
 export function numberedPdf(
   sheet: SheetLayout,
   placement: SerialPlacement,
   serials: string[],
-  artwork?: Artwork,
-  artworkScale = 1,
+  { artwork, artworkScale = 1, order = "sheet" }: PdfOptions = {},
 ) {
   const chunks: (string | ArrayBuffer)[] = [];
   const offsets = [0];
@@ -131,8 +155,8 @@ export function numberedPdf(
 
   const resources = artwork ? "/XObject << /Artwork 4 0 R >>" : "";
   for (let index = 0; index < sheetCount; index++) {
-    const offset = index * sheet.cells.length;
-    const stream = serials.slice(offset, offset + sheet.cells.length).map((serial, cellIndex) => {
+    const stream = sheetSerialIndices(index, serials.length, sheet.cells.length, order).map((item, cellIndex) => {
+      const serial = serials[item];
       if (/[^\x20-\x7e]/.test(serial)) throw new Error("Use printable ASCII serials.");
       const text = serial.replace(/[()\\]/g, "\\$&");
       const cell = sheet.cells[cellIndex];

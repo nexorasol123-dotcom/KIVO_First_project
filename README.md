@@ -43,7 +43,12 @@ The desktop smoke check uses a hidden window and an isolated temporary database.
 
 Open **Numbering Studio** from the sidebar or dashboard. Enter the start number, total items, increment and minimum digits, then add a prefix or suffix if needed. Select a paper size and choose 1, 6 or 10 items per sheet, or set your own rows and columns. Set the margin, gap and item dimensions in millimeters. Leave the dimensions blank to use the available space.
 
-Upload PNG or JPEG artwork and adjust its scale inside each item. Artwork fits without stretching. Click any item in the sheet preview to place the serial, or enter its offsets in millimeters. **Download PDF** numbers items left to right across each row and leaves unused positions on the final sheet empty. The draft stays in memory while the app is open.
+Upload PNG or JPEG artwork and adjust its scale inside each item. Artwork fits without stretching. Click any item in the sheet preview to place the serial, or enter its offsets in millimeters. The draft stays in memory while the app is open.
+
+Choose a **Numbering order** before downloading the PDF.
+
+- **Sheet by sheet** fills each row left to right before going to the next sheet.
+- **Cut & stack** continues numbering in the same position on each successive sheet. For 400 items on 100 four-up sheets, the top-left pile contains 1–100, the top-right pile 101–200, the bottom-left pile 201–300, and the bottom-right pile 301–400. Keep sheets in PDF order through cutting, then collect the piles left to right, starting at the top row. Unused positions stay blank.
 
 ## Three-person Git workflow
 
