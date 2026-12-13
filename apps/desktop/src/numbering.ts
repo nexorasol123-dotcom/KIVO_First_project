@@ -4,7 +4,7 @@ export const pageSizes = {
   Letter: [215.9, 279.4],
 } as const;
 
-export const maxPages = 1000;
+export const maxSerials = 1000;
 export const pointsPerMillimeter = 72 / 25.4;
 
 export function formatSerial(
@@ -21,8 +21,9 @@ export function fitArtwork(
   height: number,
   imageWidth: number,
   imageHeight: number,
+  size = 1,
 ) {
-  const scale = Math.min(width / imageWidth, height / imageHeight);
+  const scale = Math.min(width / imageWidth, height / imageHeight) * size;
   const fittedWidth = imageWidth * scale;
   const fittedHeight = imageHeight * scale;
   return {
@@ -39,16 +40,59 @@ export type Artwork = {
   jpeg: ArrayBuffer;
 };
 
-type PdfPage = {
+type SheetSettings = {
   width: number;
   height: number;
+  columns: number;
+  rows: number;
+  margin: number;
+  gap: number;
+  itemWidth?: number;
+  itemHeight?: number;
+};
+
+export function sheetLayout({ width, height, columns, rows, margin, gap, itemWidth, itemHeight }: SheetSettings) {
+  if (
+    !Number.isInteger(columns) || columns < 1 || columns > 10 ||
+    !Number.isInteger(rows) || rows < 1 || rows > 10 ||
+    !Number.isFinite(margin) || margin < 0 || !Number.isFinite(gap) || gap < 0
+  ) return null;
+
+  const availableWidth = (width - 2 * margin - (columns - 1) * gap) / columns;
+  const availableHeight = (height - 2 * margin - (rows - 1) * gap) / rows;
+  const cellWidth = itemWidth ?? availableWidth;
+  const cellHeight = itemHeight ?? availableHeight;
+  const roundingTolerance = 0.00001;
+  if (
+    !Number.isFinite(cellWidth) || cellWidth <= 0 || cellWidth > availableWidth + roundingTolerance ||
+    !Number.isFinite(cellHeight) || cellHeight <= 0 || cellHeight > availableHeight + roundingTolerance
+  ) return null;
+
+  const gridWidth = columns * cellWidth + (columns - 1) * gap;
+  const gridHeight = rows * cellHeight + (rows - 1) * gap;
+  const cells = Array.from({ length: columns * rows }, (_, index) => ({
+    x: (width - gridWidth) / 2 + (index % columns) * (cellWidth + gap),
+    y: (height - gridHeight) / 2 + Math.floor(index / columns) * (cellHeight + gap),
+  }));
+  return { width, height, cellWidth, cellHeight, cells };
+}
+
+type SheetLayout = NonNullable<ReturnType<typeof sheetLayout>>;
+
+type SerialPlacement = {
   x: number;
   baseline: number;
   fontSize: number;
 };
 
-// The page coordinates are in points, with the text baseline measured from the top.
-export function numberedPdf(page: PdfPage, serials: string[], artwork?: Artwork) {
+// Coordinates are in points from the top-left corner of the sheet or its item.
+export function numberedPdf(
+  sheet: SheetLayout,
+  placement: SerialPlacement,
+  serials: string[],
+  artwork?: Artwork,
+  artworkScale = 1,
+) {
   const chunks: (string | ArrayBuffer)[] = [];
   const offsets = [0];
   let length = 0;
@@ -69,33 +113,39 @@ export function numberedPdf(page: PdfPage, serials: string[], artwork?: Artwork)
   }
 
   const firstPage = artwork ? 5 : 4;
-  const pageRefs = serials.map((_, i) => `${firstPage + i * 2} 0 R`);
+  const sheetCount = Math.ceil(serials.length / sheet.cells.length);
+  const pageRefs = Array.from({ length: sheetCount }, (_, i) => `${firstPage + i * 2} 0 R`);
   const point = (value: number) => value.toFixed(3);
   write("%PDF-1.4\n");
   object("<< /Type /Catalog /Pages 2 0 R >>");
-  object(`<< /Type /Pages /Kids [${pageRefs.join(" ")}] /Count ${serials.length} >>`);
+  object(`<< /Type /Pages /Kids [${pageRefs.join(" ")}] /Count ${sheetCount} >>`);
   object("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
 
-  let background = "";
+  const fitted = artwork && fitArtwork(sheet.cellWidth, sheet.cellHeight, artwork.width, artwork.height, artworkScale);
   if (artwork) {
     object(
       `<< /Type /XObject /Subtype /Image /Width ${artwork.width} /Height ${artwork.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${artwork.jpeg.byteLength} >>`,
       artwork.jpeg,
     );
-    const fitted = fitArtwork(page.width, page.height, artwork.width, artwork.height);
-    background = `q ${point(fitted.width)} 0 0 ${point(fitted.height)} ${point(fitted.x)} ${point(fitted.y)} cm /Artwork Do Q\n`;
   }
 
   const resources = artwork ? "/XObject << /Artwork 4 0 R >>" : "";
-  serials.forEach((serial, index) => {
-    if (/[^\x20-\x7e]/.test(serial)) throw new Error("Use printable ASCII serials.");
-    const text = serial.replace(/[()\\]/g, "\\$&");
-    const stream = `${background}BT /F1 ${point(page.fontSize)} Tf ${point(page.x)} ${point(page.height - page.baseline)} Td (${text}) Tj ET`;
+  for (let index = 0; index < sheetCount; index++) {
+    const offset = index * sheet.cells.length;
+    const stream = serials.slice(offset, offset + sheet.cells.length).map((serial, cellIndex) => {
+      if (/[^\x20-\x7e]/.test(serial)) throw new Error("Use printable ASCII serials.");
+      const text = serial.replace(/[()\\]/g, "\\$&");
+      const cell = sheet.cells[cellIndex];
+      const background = fitted
+        ? `q ${point(fitted.width)} 0 0 ${point(fitted.height)} ${point(cell.x + fitted.x)} ${point(sheet.height - cell.y - fitted.y - fitted.height)} cm /Artwork Do Q\n`
+        : "";
+      return `${background}BT /F1 ${point(placement.fontSize)} Tf ${point(cell.x + placement.x)} ${point(sheet.height - cell.y - placement.baseline)} Td (${text}) Tj ET`;
+    }).join("\n");
     object(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${point(page.width)} ${point(page.height)}] /Resources << /Font << /F1 3 0 R >> ${resources} >> /Contents ${firstPage + index * 2 + 1} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${point(sheet.width)} ${point(sheet.height)}] /Resources << /Font << /F1 3 0 R >> ${resources} >> /Contents ${firstPage + index * 2 + 1} 0 R >>`,
     );
     object(`<< /Length ${stream.length} >>`, stream);
-  });
+  }
 
   const crossReference = length;
   write(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);

@@ -41,7 +41,9 @@ The desktop smoke check uses a hidden window and an isolated temporary database.
 
 ## Numbering Studio
 
-Open **Numbering Studio** from the sidebar or dashboard. Enter the start number, quantity, increment and minimum digits, then add a prefix or suffix if needed. Choose the paper size and orientation. You can upload PNG or JPEG artwork and click the preview to place the serial, or enter exact offsets in millimeters. **Download PDF** creates one numbered page per serial. Artwork is fitted to the page without stretching, and the draft stays in memory while the app is open.
+Open **Numbering Studio** from the sidebar or dashboard. Enter the start number, total items, increment and minimum digits, then add a prefix or suffix if needed. Select a paper size and choose 1, 6 or 10 items per sheet, or set your own rows and columns. Set the margin, gap and item dimensions in millimeters. Leave the dimensions blank to use the available space.
+
+Upload PNG or JPEG artwork and adjust its scale inside each item. Artwork fits without stretching. Click any item in the sheet preview to place the serial, or enter its offsets in millimeters. **Download PDF** numbers items left to right across each row and leaves unused positions on the final sheet empty. The draft stays in memory while the app is open.
 
 ## Three-person Git workflow
 

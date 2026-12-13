@@ -40,6 +40,15 @@
   font-size: 12px;
 }
 
+.numbering-field-wide {
+  grid-column: 1 / -1;
+}
+
+.numbering-help {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
 .numbering-fields input,
 .numbering-fields select {
   width: 100%;

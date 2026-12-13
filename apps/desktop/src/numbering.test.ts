@@ -1,27 +1,44 @@
 import { expect, it } from "vitest";
-import { fitArtwork, formatSerial, numberedPdf } from "./numbering";
+import { fitArtwork, formatSerial, numberedPdf, sheetLayout } from "./numbering";
 
 it("pads serials to a minimum width and preserves larger values", () => {
   expect(formatSerial(5, 4, "INV-", "-A")).toBe("INV-0005-A");
   expect(formatSerial(10000, 4, "", "")).toBe("10000");
   expect(fitArtwork(100, 100, 200, 100)).toEqual({ x: 0, y: 25, width: 100, height: 50 });
+  expect(fitArtwork(100, 100, 200, 100, 0.5)).toEqual({ x: 25, y: 37.5, width: 50, height: 25 });
 });
 
-it("writes one page per serial and includes the artwork stream only once", async () => {
+it("centers custom item sizes and rejects a grid that cannot fit the sheet", () => {
+  const settings = { width: 210, height: 297, columns: 2, rows: 3, margin: 5, gap: 4 };
+  const layout = sheetLayout({ ...settings, itemWidth: 90, itemHeight: 80 });
+  expect(layout?.cells).toEqual([
+    { x: 13, y: 24.5 }, { x: 107, y: 24.5 },
+    { x: 13, y: 108.5 }, { x: 107, y: 108.5 },
+    { x: 13, y: 192.5 }, { x: 107, y: 192.5 },
+  ]);
+  expect(sheetLayout({ ...settings, itemWidth: 99 })).toBeNull();
+  expect(sheetLayout({ ...settings, rows: 0 })).toBeNull();
+});
+
+it("writes a grid of serials, keeps the final sheet partial, and embeds artwork once", async () => {
+  const sheet = sheetLayout({ width: 200, height: 300, columns: 2, rows: 1, margin: 0, gap: 0 });
+  if (!sheet) throw new Error("Expected a valid sheet layout");
   const image = Uint8Array.from([255, 216, 255, 217]).buffer;
   const pdf = numberedPdf(
-    { width: 200, height: 300, x: 10, baseline: 30, fontSize: 12 },
-    ["INV-(0001)", "INV-\\0002"],
+    sheet,
+    { x: 10, baseline: 30, fontSize: 12 },
+    ["INV-(0001)", "INV-\\0002", "INV-0003"],
     { width: 200, height: 300, jpeg: image },
   );
   const bytes = new Uint8Array(await pdf.arrayBuffer());
   const text = new TextDecoder("windows-1252").decode(bytes);
   expect(pdf.type).toBe("application/pdf");
   expect(text).toContain("/Kids [5 0 R 7 0 R] /Count 2");
-  expect(text).toContain(String.raw`(INV-\(0001\)) Tj`);
-  expect(text).toContain(String.raw`(INV-\\0002) Tj`);
+  expect(text).toContain(String.raw`10.000 270.000 Td (INV-\(0001\)) Tj`);
+  expect(text).toContain(String.raw`110.000 270.000 Td (INV-\\0002) Tj`);
+  expect(text).toContain("10.000 270.000 Td (INV-0003) Tj");
   expect(text.match(/\/Subtype \/Image/g)).toHaveLength(1);
-  expect(text.match(/\/Artwork Do/g)).toHaveLength(2);
+  expect(text.match(/\/Artwork Do/g)).toHaveLength(3);
   const xref = Number(text.split("startxref\n")[1].split("\n")[0]);
   const lines = text.slice(xref).split("\n");
   expect(lines[0]).toBe("xref");
