@@ -12,12 +12,76 @@ export interface CertificateTemplate {
   name: string;
   category: Category;
   description: string;
-  style: "classic" | "modern" | "botanical" | "minimal";
+  style:
+    | "classic"
+    | "modern"
+    | "botanical"
+    | "minimal"
+    | "onyx"
+    | "regal"
+    | "crimson"
+    | "siyapatha"
+    | "chancellor";
+  orientation?: "landscape" | "portrait";
+  language?: "en" | "si";
   color: string;
   background: string;
   tag?: string;
 }
 export const templates: CertificateTemplate[] = [
+  {
+    id: "onyx-prestige",
+    name: "Onyx Prestige",
+    category: "Appreciation",
+    description: "Black texture, metallic gold and elegant script.",
+    style: "onyx",
+    color: "#b68d35",
+    background: "#fffefa",
+    tag: "PREMIUM",
+  },
+  {
+    id: "royal-azure",
+    name: "Royal Azure",
+    category: "Participation",
+    description: "Sculpted navy waves with a gold award ribbon.",
+    style: "regal",
+    color: "#bd913d",
+    background: "#fff",
+    tag: "PREMIUM",
+  },
+  {
+    id: "crimson-laureate",
+    name: "Crimson Laureate",
+    category: "Achievement",
+    description: "Confident crimson geometry. Gold distinction.",
+    style: "crimson",
+    color: "#b68a2f",
+    background: "#fff",
+    tag: "PREMIUM",
+  },
+  {
+    id: "siyapatha",
+    name: "Siyapatha · සියපත",
+    category: "Academic",
+    description: "සිංහල සහතික සඳහා රන්වන් පෝට්‍රේට් සැලසුමක්.",
+    style: "siyapatha",
+    color: "#b49a4b",
+    background: "#fffefb",
+    orientation: "portrait",
+    language: "si",
+    tag: "සිංහල",
+  },
+  {
+    id: "chancellor",
+    name: "The Chancellor",
+    category: "Academic",
+    description: "Formal ivory portrait with a burgundy wax seal.",
+    style: "chancellor",
+    color: "#8e303d",
+    background: "#fffef8",
+    orientation: "portrait",
+    tag: "PREMIUM",
+  },
   {
     id: "heritage",
     name: "The Heritage",
@@ -94,6 +158,13 @@ export const templates: CertificateTemplate[] = [
   },
 ];
 export interface CertificateFields {
+  language: "en" | "si";
+  heading: string;
+  presentation: string;
+  dateLabel: string;
+  footer: string;
+  signatory2: string;
+  role2: string;
   recipient: string;
   organization: string;
   course: string;
@@ -104,7 +175,7 @@ export interface CertificateFields {
   role: string;
   serial: string;
   accent: string;
-  font: "serif" | "sans";
+  font: "serif" | "sans" | "sinhala" | "script";
   logo: string;
 }
 export interface SavedDesign {
@@ -121,20 +192,72 @@ export const localDate = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+export function formatCertificateDate(value: string, language: "en" | "si") {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const [year, month, day] = value.split("-").map(Number);
+  if (language === "si")
+    return `${year} ${["ජනවාරි", "පෙබරවාරි", "මාර්තු", "අප්‍රේල්", "මැයි", "ජූනි", "ජූලි", "අගෝස්තු", "සැප්තැම්බර්", "ඔක්තෝබර්", "නොවැම්බර්", "දෙසැම්බර්"][month - 1] || ""} ${day}`;
+  return new Date(`${value}T12:00:00`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+export function localizedFields(language: "en" | "si", category: Category) {
+  const subtitles: Record<Category, string> = {
+    Completion: "පාඨමාලා සම්පූර්ණ කිරීම",
+    Achievement: "විශිෂ්ට ජයග්‍රහණය",
+    Participation: "සහභාගීත්වය",
+    Appreciation: "සේවය ඇගයීම",
+    Academic: "අධ්‍යාපනික විශිෂ්ටත්වය",
+    Sports: "ක්‍රීඩා ජයග්‍රහණය",
+    Employee: "සේවක ඇගයීම",
+    Training: "පුහුණු පාඨමාලාව සම්පූර්ණ කිරීම",
+  };
+  return language === "si"
+    ? {
+        language,
+        heading: "සහතික පත්‍රය",
+        title: subtitles[category],
+        presentation: "මෙම සහතිකය ගෞරවයෙන් පිරිනමනු ලබන්නේ",
+        message:
+          "දැක්වූ කැපවීම, දක්ෂතාව සහ විශිෂ්ට කුසලතා අගය කරමින් මෙම සහතිකය පිරිනමනු ලැබේ.",
+        dateLabel: "නිකුත් කළ දිනය",
+        role: "බලයලත් අත්සන",
+        role2: "වැඩසටහන් සම්බන්ධීකාරක",
+        font: "sinhala" as const,
+      }
+    : {
+        language,
+        heading: "CERTIFICATE",
+        title: `OF ${category === "Academic" ? "EXCELLENCE" : category === "Employee" ? "RECOGNITION" : category === "Sports" ? "ACHIEVEMENT" : category.toUpperCase()}`,
+        presentation: "THIS CERTIFICATE IS PROUDLY PRESENTED TO",
+        message:
+          "In recognition of dedication, commitment and outstanding accomplishment in",
+        dateLabel: "DATE OF ISSUE",
+        role: "Authorized signatory",
+        role2: "Program coordinator",
+        font: "serif" as const,
+      };
+}
 export function initialFields(t: CertificateTemplate): CertificateFields {
   return {
+    ...localizedFields(t.language || "en", t.category),
+    footer: "",
+    signatory2: "",
     recipient: "",
     organization: "",
     course: "",
-    title: `OF ${t.category === "Academic" ? "EXCELLENCE" : t.category === "Employee" ? "RECOGNITION" : t.category === "Sports" ? "ACHIEVEMENT" : t.category.toUpperCase()}`,
-    message:
-      "In recognition of dedication, commitment and outstanding accomplishment in",
     date: localDate(),
     signatory: "",
-    role: "Authorized signatory",
     serial: "CERT-0001",
     accent: t.color,
-    font: "serif",
+    font:
+      t.language === "si"
+        ? "sinhala"
+        : ["onyx", "regal", "crimson"].includes(t.style)
+          ? "script"
+          : "serif",
     logo: "",
   };
 }
@@ -144,17 +267,24 @@ export function validFields(value: unknown): value is CertificateFields {
   const date = new Date(`${fields.date}T12:00:00`);
   const dateParts = String(fields.date).split("-").map(Number);
   const limits: Record<string, number> = {
+    language: 2,
+    heading: 80,
+    presentation: 160,
+    dateLabel: 80,
+    footer: 180,
+    signatory2: 80,
+    role2: 80,
     recipient: 100,
     organization: 100,
     course: 140,
-    title: 50,
-    message: 180,
+    title: 100,
+    message: 700,
     date: 10,
     signatory: 80,
     role: 80,
     serial: 40,
     accent: 7,
-    font: 5,
+    font: 7,
     logo: 2800000,
   };
   return (
@@ -164,7 +294,8 @@ export function validFields(value: unknown): value is CertificateFields {
         (fields[key] as string).length <= max,
     ) &&
     /^#[0-9a-f]{6}$/i.test(String(fields.accent)) &&
-    ["serif", "sans"].includes(String(fields.font)) &&
+    ["en", "si"].includes(String(fields.language)) &&
+    ["serif", "sans", "sinhala", "script"].includes(String(fields.font)) &&
     /^\d{4}-\d{2}-\d{2}$/.test(String(fields.date)) &&
     date.getFullYear() === dateParts[0] &&
     date.getMonth() + 1 === dateParts[1] &&
@@ -182,6 +313,13 @@ export function loadDesigns(): SavedDesign[] {
     );
     if (!Array.isArray(value)) return [];
     return value
+      .map((d) => {
+        if (!d || typeof d !== "object") return d;
+        const template = templates.find((t) => t.id === d.templateId);
+        return template && d.fields && typeof d.fields === "object"
+          ? { ...d, fields: { ...initialFields(template), ...d.fields } }
+          : d;
+      })
       .filter(
         (d): d is SavedDesign =>
           !!d &&
@@ -235,7 +373,10 @@ export function parseRecipients(csv: string): Recipient[] {
   row.push(cell.trim());
   if (row.some(Boolean)) rows.push(row);
   const header =
-    rows.shift()?.map((s) => s.replace(/^\ufeff/, "").toLowerCase()) || [];
+    rows.shift()?.map((s) => {
+      const key = s.replace(/^\ufeff/, "").toLowerCase();
+      return key === "නම" ? "name" : key === "පාඨමාලාව" ? "course" : key;
+    }) || [];
   const nameIndex = header.indexOf("name");
   const courseIndex = header.indexOf("course");
   if (nameIndex < 0 || new Set(header).size !== header.length)
@@ -271,6 +412,7 @@ export function exportError(fields: CertificateFields, bulk: boolean): string {
     !fields.organization.trim() ||
     !fields.course.trim() ||
     !fields.title.trim() ||
+    !fields.heading.trim() ||
     !fields.signatory.trim()
   )
     return "Add a recipient, institution, course, title and signatory before exporting. For bulk export, recipient names come from your CSV.";

@@ -9,3 +9,4 @@
 - Do not send production print jobs from dashboard code or tests.
 - Before a pull request run npm run check, npm test and npm run build.
 - Update docs when changing data contracts. Coordinate shared package edits with teammates.
+- Preserve saved certificate drafts when adding document fields. Bundle Sinhala/script font assets and their licenses; preview and PDF export must agree on fonts and paper orientation.

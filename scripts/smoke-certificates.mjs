@@ -17,7 +17,7 @@ mkdirSync("artifacts", { recursive: true });
 try {
   await page.goto("http://127.0.0.1:5173/#certificates");
   await page.getByRole("heading", { name: "Certificate Studio." }).waitFor();
-  if ((await page.locator(".certificate-template-card").count()) !== 8)
+  if ((await page.locator(".certificate-template-card").count()) !== 13)
     throw new Error("Original template library is incomplete");
   await page.screenshot({
     path: "artifacts/certificate-library.png",
@@ -31,7 +31,7 @@ try {
     throw new Error("Favorite filter failed");
   await page.getByRole("button", { name: /^Template library/ }).click();
   await page.getByRole("button", { name: /^Achievement/ }).click();
-  if ((await page.locator(".certificate-template-card").count()) !== 1)
+  if ((await page.locator(".certificate-template-card").count()) !== 2)
     throw new Error("Occasion filter failed");
   await page.getByRole("button", { name: /^All templates/ }).click();
   await page
@@ -73,13 +73,11 @@ try {
     ctx.fillText("K", 34, 65);
     return canvas.toDataURL("image/png").split(",")[1];
   });
-  await page
-    .getByLabel("Upload institution logo")
-    .setInputFiles({
-      name: "logo.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(logo, "base64"),
-    });
+  await page.getByLabel("Upload institution logo").setInputFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(logo, "base64"),
+  });
   await page.getByAltText("Uploaded institution logo").waitFor();
   await page.getByRole("button", { name: "Content", exact: true }).click();
   await page.getByRole("button", { name: "Save design", exact: true }).click();
@@ -100,15 +98,13 @@ try {
   )
     throw new Error("PDF page count or physical dimensions are incorrect");
   await page.getByRole("button", { name: "Bulk create", exact: true }).click();
-  await page
-    .getByLabel("Import recipient CSV")
-    .setInputFiles({
-      name: "recipients.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(
-        "name,course\r\nAlexandra Morgan,Design\r\nDaniel Perera,Development\r\n",
-      ),
-    });
+  await page.getByLabel("Import recipient CSV").setInputFiles({
+    name: "recipients.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "name,course\r\nAlexandra Morgan,Design\r\nDaniel Perera,Development\r\n",
+    ),
+  });
   await page.getByText("2 recipients ready", { exact: false }).waitFor();
   await page
     .getByRole("combobox", { name: "Preview recipient", exact: true })

@@ -1,12 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   exportError,
   initialFields,
+  localizedFields,
+  loadDesigns,
+  formatCertificateDate,
   parseRecipients,
   templates,
   validFields,
 } from "./model";
 describe("certificate recipient import", () => {
+  it("accepts Sinhala headers and names and rejects equivalent duplicate headers", () => {
+    expect(
+      parseRecipients("නම,පාඨමාලාව\nනදීෂා පෙරේරා,නායකත්ව පුහුණුව"),
+    ).toEqual([{ name: "නදීෂා පෙරේරා", course: "නායකත්ව පුහුණුව" }]);
+    expect(() => parseRecipients("name,නම\nAlex,Alex")).toThrow();
+  });
   it("handles BOM, CRLF, quoted commas, escaped quotes and optional course", () => {
     expect(
       parseRecipients(
@@ -35,6 +44,56 @@ describe("certificate recipient import", () => {
         Array.from({ length: 101 }, (_, i) => `Person ${i}`).join("\n"),
     ])
       expect(() => parseRecipients(csv)).toThrow();
+  });
+});
+describe("language defaults and saved-draft migration", () => {
+  it("formats Sinhala dates without relying on operating-system locale support", () => {
+    expect(formatCertificateDate("2026-12-13", "si")).toBe("2026 දෙසැම්බර් 13");
+    expect(formatCertificateDate("2026-01-04", "si")).toBe("2026 ජනවාරි 4");
+  });
+  it("provides Sinhala wording and supports every template with the document schema", () => {
+    const si = localizedFields("si", "Academic");
+    expect(si.heading).toBe("සහතික පත්‍රය");
+    expect(si.font).toBe("sinhala");
+    for (const t of templates) expect(validFields(initialFields(t))).toBe(true);
+  });
+  it("restores older saved designs without losing edited details", () => {
+    const current = initialFields(templates.find((t) => t.id === "heritage")!);
+    const legacy = Object.fromEntries(
+      Object.entries(current).filter(
+        ([key]) =>
+          ![
+            "language",
+            "heading",
+            "presentation",
+            "dateLabel",
+            "footer",
+            "signatory2",
+            "role2",
+          ].includes(key),
+      ),
+    );
+    legacy.recipient = "Existing customer";
+    vi.stubGlobal("localStorage", {
+      getItem: () =>
+        JSON.stringify([
+          {
+            id: "old-1",
+            templateId: "heritage",
+            fields: legacy,
+            savedAt: "2026-12-13T00:00:00.000Z",
+          },
+        ]),
+    });
+    try {
+      const designs = loadDesigns();
+      expect(designs).toHaveLength(1);
+      expect(designs[0].fields.recipient).toBe("Existing customer");
+      expect(designs[0].fields.heading).toBe("CERTIFICATE");
+      expect(designs[0].fields.language).toBe("en");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 describe("certificate field validation", () => {

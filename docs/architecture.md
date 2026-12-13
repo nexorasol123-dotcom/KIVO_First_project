@@ -8,4 +8,6 @@ Dashboard service computes metrics from persisted orders, payments, jobs and inq
 
 Certificate Studio lives in src/features/certificates. One SVG renderer powers original template thumbnails, live previews and 300 DPI PDF artwork. A dynamic pdf-lib import handles PDF creation. Drafts and favorites use validated, device-local browser storage; dashboard business records remain separate in SQLite. Hash navigation preserves editor state when switching to the dashboard, and the IPC origin check accepts same-document hashes without allowing a different file or query string. Branding belongs to Kivo Technologies.
 
+The premium/Sinhala extension adds template-specific orientation and document language/wording fields. A shared decoration component supplies original premium frames. Measured text layout uses bundled local fonts, while export embeds those fonts in its intermediate SVG. Old drafts receive defaults for the new fields without overwriting entered content. No business-database migration is required.
+
 Future teammates can add modules under apps and packages without changing the dashboard contract. No Express server, authentication, native printing engine or customer portal is included in this delivery. See certificate-studio.md for the certificate data contract and limits.

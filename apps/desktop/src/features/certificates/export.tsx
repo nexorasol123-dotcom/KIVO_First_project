@@ -17,8 +17,17 @@ async function certificatePng(
   fields: CertificateFields,
 ): Promise<string> {
   const { renderToStaticMarkup } = await import("react-dom/server");
+  const { certificateFontCss } = await import("./fontAssets");
+  await Promise.all([
+    document.fonts.load('20px "Noto Sans Sinhala"'),
+    document.fonts.load('40px "Great Vibes"'),
+  ]);
   const svg = renderToStaticMarkup(
-    <CertificateArtwork template={template} fields={fields} />,
+    <CertificateArtwork
+      template={template}
+      fields={fields}
+      fontCss={certificateFontCss}
+    />,
   );
   const url = URL.createObjectURL(
     new Blob([svg], { type: "image/svg+xml;charset=utf-8" }),
@@ -28,8 +37,8 @@ async function certificatePng(
     image.src = url;
     await image.decode();
     const canvas = document.createElement("canvas");
-    canvas.width = 3508;
-    canvas.height = 2480;
+    canvas.width = template.orientation === "portrait" ? 2480 : 3508;
+    canvas.height = template.orientation === "portrait" ? 3508 : 2480;
     const context = canvas.getContext("2d");
     if (!context)
       throw new Error("Your device could not prepare the certificate image.");
@@ -72,7 +81,11 @@ export async function createCertificatePdf(
           : fields.serial,
     });
     const image = await pdf.embedPng(png);
-    const page = pdf.addPage([(297 / 25.4) * 72, (210 / 25.4) * 72]);
+    const page = pdf.addPage(
+      template.orientation === "portrait"
+        ? [(210 / 25.4) * 72, (297 / 25.4) * 72]
+        : [(297 / 25.4) * 72, (210 / 25.4) * 72],
+    );
     page.drawImage(image, {
       x: 0,
       y: 0,

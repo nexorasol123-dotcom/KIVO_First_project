@@ -1,3 +1,117 @@
+@font-face {
+  font-family: "Noto Sans Sinhala";
+  src: url("../../assets/fonts/NotoSansSinhala-Regular.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Great Vibes";
+  src: url("../../assets/fonts/GreatVibes-Regular.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+.certificate-language {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 18px 18px;
+  font-size: 9px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.certificate-language select {
+  width: 100%;
+  padding: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: "Noto Sans Sinhala", Arial, sans-serif;
+  font-size: 11px;
+}
+.certificate-language small {
+  font-size: 8px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.is-sinhala,
+.is-sinhala input,
+.is-sinhala textarea,
+.is-sinhala select {
+  font-family: "Noto Sans Sinhala", Arial, sans-serif !important;
+}
+.is-sinhala .certificate-form label {
+  line-height: 1.8;
+  font-size: 10px;
+}
+.is-sinhala .control-tabs {
+  gap: 12px;
+}
+.is-sinhala .control-tabs button {
+  font-size: 9px;
+  gap: 4px;
+}
+.template-language-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+.template-language-filter > div {
+  display: flex;
+  gap: 3px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 3px;
+}
+.template-language-filter button {
+  font-family: "Noto Sans Sinhala", Arial, sans-serif;
+  font-size: 9px;
+  color: var(--muted);
+  padding: 5px 9px;
+  border-radius: 4px;
+}
+.template-language-filter button.active {
+  color: var(--accent);
+  background: var(--soft);
+}
+.template-language-filter > small {
+  margin-left: auto;
+  font-size: 8px;
+}
+.certificate-studio .template-artwork {
+  height: 225px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.certificate-studio .template-artwork svg {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  flex-shrink: 1;
+}
+.certificate-studio .certificate-canvas {
+  justify-items: center;
+}
+.certificate-canvas.is-portrait svg {
+  max-width: 485px;
+}
+.template-tag {
+  font-family: "Noto Sans Sinhala", Arial, sans-serif;
+}
+.template-category {
+  font-family: "Noto Sans Sinhala", Arial, sans-serif;
+}
+.template-card-details p {
+  font-family: "Noto Sans Sinhala", Arial, sans-serif;
+}
 .certificate-studio {
   padding-top: 31px;
 }
@@ -1735,5 +1849,38 @@
 @media (prefers-reduced-motion: reduce) {
   .certificate-template-card:hover {
     transform: none;
+  }
+}
+
+.certificate-controls.is-sinhala .control-tabs {
+  gap: 12px;
+}
+.certificate-canvas.is-portrait {
+  justify-items: center;
+}
+.template-language-filter {
+  flex-wrap: wrap;
+}
+@media (max-width: 1050px) {
+  .template-language-filter > small {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .template-language-filter {
+    gap: 8px;
+  }
+  .template-language-filter > span {
+    font-size: 8px;
+  }
+  .template-language-filter button {
+    font-size: 9px;
+    padding: 5px 7px;
+  }
+  .certificate-language {
+    font-family: "Noto Sans Sinhala", Arial, sans-serif;
+  }
+  .is-sinhala .certificate-form label {
+    font-size: 11px;
   }
 }

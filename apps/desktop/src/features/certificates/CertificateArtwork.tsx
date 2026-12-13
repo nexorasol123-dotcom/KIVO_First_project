@@ -1,39 +1,150 @@
-import type { CertificateFields, CertificateTemplate } from "./model";
+import { useId } from "react";
+import {
+  formatCertificateDate,
+  type CertificateFields,
+  type CertificateTemplate,
+} from "./model";
+import { AwardSeal, PremiumDecoration } from "./PremiumDecoration";
+
+const sinhalaFamily = "Noto Sans Sinhala, Arial, sans-serif";
+const segmenter = new Intl.Segmenter("si", { granularity: "grapheme" });
+const count = (text: string) => [...segmenter.segment(text)].length;
+let measuringContext: CanvasRenderingContext2D | null | undefined;
+function measure(text: string, size: number, family: string) {
+  if (typeof document !== "undefined") {
+    measuringContext ??= document.createElement("canvas").getContext("2d");
+    if (measuringContext) {
+      measuringContext.font = `${size}px "${family.split(",")[0]}"`;
+      return measuringContext.measureText(text).width;
+    }
+  }
+  return count(text) * size * 0.65;
+}
+function fit(text: string, size: number, width: number, family: string) {
+  return Math.min(
+    size,
+    (size * width) / Math.max(1, measure(text, size, family)),
+  );
+}
+function paragraph(
+  text: string,
+  size: number,
+  width: number,
+  maxLines: number,
+  family: string,
+) {
+  let lines: string[] = [];
+  for (; size >= 10; size--) {
+    lines = [];
+    for (const block of text.split("\n")) {
+      let line = "";
+      for (const word of block.split(/\s+/).filter(Boolean)) {
+        if (measure(word, size, family) > width) {
+          if (line) lines.push(line);
+          line = "";
+          for (const { segment } of segmenter.segment(word)) {
+            if (measure(line + segment, size, family) > width) {
+              lines.push(line);
+              line = "";
+            }
+            line += segment;
+          }
+        } else if (line && measure(`${line} ${word}`, size, family) > width) {
+          lines.push(line);
+          line = word;
+        } else line = line ? `${line} ${word}` : word;
+      }
+      if (line) lines.push(line);
+    }
+    if (lines.length <= maxLines) break;
+  }
+  return { lines, size: Math.max(10, size) };
+}
 export function CertificateArtwork({
   template,
   fields,
   label = "Certificate preview",
+  fontCss = "",
 }: {
   template: CertificateTemplate;
   fields: CertificateFields;
   label?: string;
+  fontCss?: string;
 }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const portrait = template.orientation === "portrait";
+  const w = portrait ? 848 : 1200;
+  const h = portrait ? 1200 : 848;
+  const si = fields.language === "si";
   const c = fields.accent;
-  const name = fields.recipient || "Recipient name";
-  const font =
-    fields.font === "serif"
-      ? "Georgia, Times New Roman, serif"
-      : "Arial, sans-serif";
-  const nameSize = Math.min(
-    65,
-    (850 / Math.max(1, Array.from(name).length)) * 1.7,
+  const bodyFont = sinhalaFamily;
+  const nameFont =
+    fields.font === "sinhala"
+      ? sinhalaFamily
+      : fields.font === "script"
+        ? `Great Vibes, ${sinhalaFamily}`
+        : fields.font === "serif"
+          ? `Georgia, ${sinhalaFamily}`
+          : `Arial, ${sinhalaFamily}`;
+  const name = fields.recipient || (si ? "සහතිකලාභියාගේ නම" : "Recipient name");
+  const org =
+    fields.organization || (si ? "ඔබේ ආයතනයේ නම" : "YOUR INSTITUTION");
+  const course =
+    fields.course || (si ? "පාඨමාලාව / ජයග්‍රහණය" : "Course or achievement");
+  const x = portrait
+    ? 424
+    : template.style === "regal"
+      ? 720
+      : template.style === "crimson"
+        ? 665
+        : 600;
+  const headX = template.style === "onyx" ? 770 : x;
+  const usable = portrait
+    ? 660
+    : template.style === "regal"
+      ? 790
+      : template.style === "crimson"
+        ? 850
+        : 940;
+  const date = formatCertificateDate(fields.date, fields.language);
+  const body = paragraph(
+    fields.message,
+    si ? 20 : 17,
+    usable,
+    portrait ? 7 : 4,
+    bodyFont,
   );
-  const organization = fields.organization || "YOUR INSTITUTION";
-  const date = new Date(`${fields.date}T12:00:00`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const nameY = portrait ? 470 : 440;
+  const courseY = portrait ? 552 : 613;
+  const bodyY = portrait ? 625 : 496;
+  const sigY = portrait ? 991 : 687;
+  const leftX = portrait ? 224 : template.style === "regal" ? 485 : 340;
+  const rightX = portrait ? 624 : template.style === "regal" ? 990 : 890;
+  const headingFont = si
+    ? sinhalaFamily
+    : fields.font === "sans"
+      ? "Arial"
+      : "Georgia";
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 1200 848"
-      width="1200"
-      height="848"
+      viewBox={`0 0 ${w} ${h}`}
+      width={w}
+      height={h}
       role="img"
       aria-label={label}
+      data-language={fields.language}
     >
-      <rect width="1200" height="848" fill={template.background} />
+      {fontCss && (
+        <defs>
+          <style>{fontCss}</style>
+        </defs>
+      )}
+      <rect width={w} height={h} fill={template.background} />
+      <PremiumDecoration template={template} color={c} id={id} />
+      {template.style === "siyapatha" && body.lines.length <= 5 && (
+        <AwardSeal x={424} y={866} color={c} id={id} red />
+      )}
       {template.style === "classic" && (
         <g fill="none" stroke={c}>
           <rect x="32" y="32" width="1136" height="784" strokeWidth="2" />
@@ -43,8 +154,8 @@ export function CertificateArtwork({
             [1145, 55, 90],
             [1145, 793, 180],
             [55, 793, 270],
-          ].map(([x, y, r], i) => (
-            <g key={i} transform={`translate(${x} ${y}) rotate(${r})`}>
+          ].map(([px, py, r], i) => (
+            <g key={i} transform={`translate(${px} ${py}) rotate(${r})`}>
               <path
                 d="M0 85V0H85M10 65V10H65M0 25Q25 25 25 0M0 45Q45 45 45 0"
                 strokeWidth="2"
@@ -89,10 +200,10 @@ export function CertificateArtwork({
             strokeWidth="1"
             opacity=".45"
           />
-          {[false, true].map((mirror) => (
+          {[false, true].map((m) => (
             <g
-              key={String(mirror)}
-              transform={mirror ? "translate(1200 848) rotate(180)" : ""}
+              key={String(m)}
+              transform={m ? "translate(1200 848) rotate(180)" : ""}
               stroke={c}
               fill={c}
               opacity=".78"
@@ -113,8 +224,8 @@ export function CertificateArtwork({
       )}
       {template.style === "minimal" && (
         <>
-          <rect x="0" width="1200" height="17" fill={c} />
-          <rect x="0" y="831" width="1200" height="17" fill={c} />
+          <rect width="1200" height="17" fill={c} />
+          <rect y="831" width="1200" height="17" fill={c} />
           <circle cx="1120" cy="80" r="210" fill={c} opacity=".045" />
           <circle
             cx="1120"
@@ -132,132 +243,282 @@ export function CertificateArtwork({
           />
         </>
       )}
-      <g textAnchor="middle" fontFamily="Arial, sans-serif" fill="#313b43">
+      <g textAnchor="middle" fontFamily={bodyFont} fill="#30383d">
         {fields.logo ? (
           <image
             href={fields.logo}
-            x="551"
-            y="75"
-            width="98"
-            height="70"
+            x={headX - 47}
+            y={portrait ? 68 : template.style === "regal" ? 40 : 67}
+            width="94"
+            height="75"
             preserveAspectRatio="xMidYMid meet"
           />
         ) : (
-          <g transform="translate(600 108)" stroke={c} fill="none">
+          <g
+            transform={`translate(${headX} ${portrait ? 112 : template.style === "regal" ? 79 : 106})`}
+            fill="none"
+            stroke={c}
+          >
             <path
-              d="M-20 -11L0 -23L20 -11L0 1ZM-20 -1L0 11L20 -1M-20 9L0 21L20 9"
-              strokeWidth="3"
+              d="M-23 -13Q-9 -21 0 -13Q9 -21 23 -13V14Q9 6 0 14Q-9 6 -23 14ZM0 -13V14"
+              strokeWidth="2.3"
             />
-            <circle r="37" strokeWidth=".8" opacity=".45" />
+            <path
+              d="M-34 -22Q-55 8 -26 34M34 -22Q55 8 26 34"
+              strokeWidth="1.4"
+            />
+            {[-1, 1].map((side) => (
+              <g key={side} transform={`scale(${side} 1)`}>
+                {[-15, 0, 15].map((py) => (
+                  <path
+                    key={py}
+                    d={`M37 ${py}q-12 -12 -8 -21q12 5 8 21`}
+                    fill={c}
+                    stroke="none"
+                    opacity=".6"
+                  />
+                ))}
+              </g>
+            ))}
           </g>
         )}
         <text
-          x="600"
-          y="176"
-          fontSize="15"
-          letterSpacing="4"
+          x={headX}
+          y={portrait ? 211 : template.style === "regal" ? 139 : 169}
+          fontSize={fit(
+            org.toUpperCase(),
+            si ? 23 : 15,
+            portrait ? 620 : template.style === "onyx" ? 680 : usable,
+            bodyFont,
+          )}
           fill={c}
-          textLength={organization.length > 45 ? 720 : undefined}
-          lengthAdjust="spacingAndGlyphs"
+          letterSpacing={si ? 0 : 2}
         >
-          {organization.toUpperCase()}
+          {org.toUpperCase()}
         </text>
         <text
-          x="600"
-          y="265"
-          fontFamily={font}
-          fontSize="58"
-          letterSpacing={fields.font === "serif" ? "7" : "4"}
-          fill={c}
+          x={headX}
+          y={portrait ? 294 : 267}
+          fontFamily={headingFont}
+          fontSize={fit(
+            fields.heading,
+            portrait ? (si ? 43 : 39) : si ? 51 : 55,
+            portrait ? 660 : template.style === "onyx" ? 760 : usable,
+            headingFont,
+          )}
+          letterSpacing={si ? 0 : 2}
+          fill={template.style === "regal" ? "#173d58" : c}
         >
-          CERTIFICATE
+          {fields.heading}
         </text>
         <text
-          x="600"
-          y="305"
-          fontSize={fields.title.length > 30 ? "13" : "17"}
-          letterSpacing="5"
+          x={headX}
+          y={portrait ? 340 : 312}
+          fontSize={fit(
+            fields.title,
+            si ? 22 : 16,
+            portrait ? 650 : template.style === "onyx" ? 700 : usable,
+            bodyFont,
+          )}
+          letterSpacing={si ? 0 : 2}
         >
           {fields.title}
         </text>
         <path
-          d="M480 337H565M635 337H720"
+          d={`M${headX - 80} ${portrait ? 366 : 340}h60m40 0h60`}
           stroke={c}
           strokeWidth=".8"
-          opacity=".5"
+          opacity=".6"
         />
-        <path d="M600 331L606 337L600 343L594 337Z" fill={c} />
-        <text x="600" y="382" fontSize="14" letterSpacing="2" fill="#7a7e83">
-          THIS CERTIFICATE IS PROUDLY PRESENTED TO
+        <text
+          x={x}
+          y={portrait ? 404 : 358}
+          fontSize={fit(fields.presentation, si ? 19 : 13, usable, bodyFont)}
+          letterSpacing={si ? 0 : 1.4}
+          fill="#777b80"
+        >
+          {fields.presentation}
         </text>
         <text
-          x="600"
-          y="460"
-          fontFamily={font}
-          fontSize={nameSize}
-          fill={template.style === "modern" ? c : "#30383e"}
-          textLength={name.length > 45 ? 820 : undefined}
-          lengthAdjust="spacingAndGlyphs"
+          x={x}
+          y={nameY}
+          fontFamily={nameFont}
+          fontSize={fit(
+            name,
+            portrait ? 54 : fields.font === "script" ? 79 : si ? 53 : 64,
+            usable,
+            nameFont,
+          )}
         >
           {name}
         </text>
-        <path d="M320 485H880" stroke={c} opacity=".25" />
-        <text
-          x="600"
-          y="526"
-          fontSize="15"
-          fill="#7a7e83"
-          textLength={fields.message.length > 95 ? 865 : undefined}
-          lengthAdjust="spacingAndGlyphs"
-        >
-          {fields.message}
-        </text>
-        <text
-          x="600"
-          y="567"
-          fontFamily={font}
-          fontSize="26"
-          fill={c}
-          textLength={fields.course.length > 55 ? 825 : undefined}
-          lengthAdjust="spacingAndGlyphs"
-        >
-          {fields.course || "Course or achievement"}
-        </text>
-        <text x="315" y="668" fontFamily={font} fontSize="21">
-          {date}
-        </text>
-        <path d="M200 688H430" stroke={c} opacity=".45" />
-        <text x="315" y="715" fontSize="10" letterSpacing="3" fill="#8b8c8d">
-          DATE OF ISSUE
-        </text>
-        <text
-          x="885"
-          y="668"
-          fontFamily={font}
-          fontSize={fields.signatory.length > 25 ? 15 : 21}
-        >
-          {fields.signatory || "Signatory name"}
-        </text>
-        <path d="M770 688H1000" stroke={c} opacity=".45" />
-        <text x="885" y="715" fontSize="10" letterSpacing="2" fill="#8b8c8d">
-          {fields.role.toUpperCase()}
-        </text>
-        <g transform="translate(600 687)" fill="none" stroke={c}>
-          <circle r="40" opacity=".3" />
-          <circle r="33" strokeWidth=".7" />
-          {Array.from({ length: 20 }, (_, i) => (
-            <path
+        <path
+          d={`M${x - usable * 0.3} ${nameY + 21}h${usable * 0.6}`}
+          stroke={c}
+          strokeWidth=".8"
+          opacity=".3"
+        />
+        {!portrait && (
+          <text
+            x={x}
+            y={courseY}
+            fontFamily={si ? bodyFont : "Georgia"}
+            fontSize={fit(
+              course,
+              si ? 25 : 27,
+              usable,
+              si ? bodyFont : "Georgia",
+            )}
+            fill={c}
+          >
+            {course}
+          </text>
+        )}
+        {portrait && (
+          <text
+            x={x}
+            y={courseY}
+            fontFamily={si ? bodyFont : "Georgia"}
+            fontSize={fit(
+              course,
+              si ? 28 : 31,
+              usable,
+              si ? bodyFont : "Georgia",
+            )}
+            fill={c}
+          >
+            {course}
+          </text>
+        )}
+        <text x={x} y={bodyY} fontSize={body.size} fill="#777b80">
+          {body.lines.map((line, i) => (
+            <tspan
               key={i}
-              d="M0 -43Q-12 -49 -4 -58Q5 -51 0 -43"
-              transform={`rotate(${i * 18})`}
-              fill={c}
-              stroke="none"
-              opacity=".75"
-            />
+              x={x}
+              dy={i ? body.size * (portrait ? 1.65 : 1.35) : 0}
+            >
+              {line}
+            </tspan>
           ))}
-          <path d="M-15 0L-4 11L17 -13" strokeWidth="3" />
-        </g>
-        <text x="600" y="778" fontSize="10" letterSpacing="2" fill="#8b8c8d">
+        </text>
+        <text
+          x={leftX}
+          y={sigY}
+          fontSize={fit(
+            fields.signatory2 ||
+              (!portrait
+                ? date
+                : fields.signatory ||
+                  (si ? "අත්සන්කරුගේ නම" : "Signatory name")),
+            si ? 18 : 19,
+            portrait ? 270 : 310,
+            bodyFont,
+          )}
+        >
+          {fields.signatory2 ||
+            (!portrait
+              ? date
+              : fields.signatory || (si ? "අත්සන්කරුගේ නම" : "Signatory name"))}
+        </text>
+        <path d={`M${leftX - 110} ${sigY + 19}h220`} stroke={c} opacity=".5" />
+        <text
+          x={leftX}
+          y={sigY + 48}
+          fontSize={fit(
+            fields.signatory2
+              ? fields.role2
+              : portrait
+                ? fields.role
+                : fields.dateLabel,
+            si ? 15 : 10,
+            280,
+            bodyFont,
+          )}
+          letterSpacing={si ? 0 : 1}
+        >
+          {fields.signatory2
+            ? fields.role2
+            : portrait
+              ? fields.role
+              : fields.dateLabel}
+        </text>
+        <text
+          x={rightX}
+          y={sigY}
+          fontSize={fit(
+            portrait
+              ? fields.signatory2
+                ? fields.signatory
+                : date
+              : fields.signatory || (si ? "අත්සන්කරුගේ නම" : "Signatory name"),
+            si ? 18 : 19,
+            portrait ? 270 : 310,
+            bodyFont,
+          )}
+        >
+          {portrait
+            ? fields.signatory2
+              ? fields.signatory
+              : date
+            : fields.signatory || (si ? "අත්සන්කරුගේ නම" : "Signatory name")}
+        </text>
+        <path d={`M${rightX - 110} ${sigY + 19}h220`} stroke={c} opacity=".5" />
+        <text
+          x={rightX}
+          y={sigY + 48}
+          fontSize={fit(
+            portrait && !fields.signatory2 ? fields.dateLabel : fields.role,
+            si ? 15 : 10,
+            280,
+            bodyFont,
+          )}
+          letterSpacing={si ? 0 : 1}
+        >
+          {portrait && !fields.signatory2 ? fields.dateLabel : fields.role}
+        </text>
+        {fields.signatory2 && (
+          <text
+            x={x}
+            y={portrait ? 1100 : 773}
+            fontSize={si ? 14 : 11}
+            fill="#777b80"
+          >
+            {fields.dateLabel}: {date}
+          </text>
+        )}
+        {!portrait &&
+          !["regal", "onyx", "crimson"].includes(template.style) && (
+            <g transform="translate(610 697)" fill="none" stroke={c}>
+              <circle r="32" opacity=".4" />
+              <circle r="25" strokeWidth=".7" />
+              {Array.from({ length: 18 }, (_, i) => (
+                <path
+                  key={i}
+                  d="M0 -36Q-9 -40 -3 -48Q4 -42 0 -36"
+                  transform={`rotate(${i * 20})`}
+                  fill={c}
+                  stroke="none"
+                  opacity=".7"
+                />
+              ))}
+              <path d="M-12 0L-3 9L14 -11" strokeWidth="2.5" />
+            </g>
+          )}
+        <text
+          x={portrait ? 424 : x}
+          y={portrait ? 1140 : fields.signatory2 ? 804 : 774}
+          fontSize={fit(fields.footer, si ? 13 : 10, usable, bodyFont)}
+          fill="#8b8c8d"
+        >
+          {fields.footer}
+        </text>
+        <text
+          x={portrait ? 424 : x}
+          y={portrait ? 1163 : fields.signatory2 ? 823 : 802}
+          fontSize="10"
+          letterSpacing="1"
+          fill="#8b8c8d"
+        >
           {fields.serial}
         </text>
       </g>

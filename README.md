@@ -6,9 +6,13 @@ An offline-first printing desktop foundation with a dashboard and Certificate St
 
 ## Certificate Studio
 
-Select **Certificate Studio** in the sidebar, or open `/#certificates` in browser preview. Browse eight original templates by occasion, search or favorites. Select a template to edit the recipient, institution, course, signatory, date, certificate number, message, colors and typography. Upload an optional PNG/JPEG logo, then save your design on this device or export an A4 landscape PDF.
+Select **Certificate Studio** in the sidebar, or open `/#certificates` in browser preview. Browse 13 original templates by occasion, language, search or favorites. Five premium designs add black/gold, navy/gold, crimson, Sinhala portrait and formal academic portrait styles inspired by the supplied samples. All designs support Sinhala personalization. Institutional logos and official credentials from the reference images are not built into these original templates.
 
-For bulk creation, open the **Bulk create** tab, download the sample CSV, and import up to 100 recipients with a `name` column and optional `course` column. Preview recipients and export one combined PDF. Export requires institution, course, subtitle and signatory details; individual exports also require a recipient name. PDF pages use 300 DPI raster artwork; text is not searchable or editable in the exported PDF. Language rendering depends on installed local fonts. Review PDFs before production printing.
+Select a template to edit every certificate heading, presentation line, recipient, institution, course, message, date caption, two signatories, footer, certificate number, colors and typography. Upload an optional PNG/JPEG logo, then save your design on this device or export an A4 portrait/landscape PDF according to the template.
+
+Choose **Certificate language → සිංහල — Sinhala** for Sinhala wording and localized editor labels, or start with **Siyapatha · සියපත**. Switching language applies default headings/labels while preserving entered names and details. The bundled Noto Sans Sinhala font supports Sinhala preview/export without a separate font installation; Great Vibes supplies elegant English script lettering. Both fonts work offline and their OFL notices ship under public/legal. Saved designs from the earlier release migrate automatically.
+
+For bulk creation, open the **Bulk create / සමූහ නිර්මාණ** tab, download the sample CSV, and import up to 100 recipients with `name` and optional `course` columns, or Sinhala headers `නම` and `පාඨමාලාව`. Preview recipients and export one combined PDF. Export requires institution, course, heading, subtitle and signatory details; individual exports also require a recipient name. PDF pages use 300 DPI raster artwork; text is not searchable or editable in the exported PDF. Review PDFs before production printing.
 
 Saved designs and favorites stay in local browser storage. They do not synchronize to the SQLite business database or other teammates. See [Certificate Studio details](docs/certificate-studio.md) for import limits and implementation scope.
 
@@ -44,6 +48,7 @@ npx playwright install chromium
 npm run test:browser
 npm run test:desktop
 npm run test:certificates
+npm run test:sinhala
 ```
 
 The desktop smoke check uses a hidden window and an isolated temporary database. Screenshots are saved in the ignored artifacts directory.

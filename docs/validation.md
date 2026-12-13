@@ -26,3 +26,12 @@ Validated on the same Windows/Node environment on 13 December 2026:
 - npm audit reported zero vulnerabilities after the pdf-lib addition.
 
 Drafts are local browser storage, PDFs use rasterized text, and advanced Fabric editing, Excel import, signature-image import, native printing and cross-device draft synchronization remain outside this feature.
+
+## Premium templates and Sinhala extension
+
+- TypeScript/ESLint, production build and all 12 unit/integration tests passed. New tests cover Sinhala defaults, Sinhala CSV header aliases, deterministic Sinhala month names and migration of older saved designs.
+- Dashboard and existing certificate browser regression checks passed with the expanded 13-template library.
+- New browser smoke checks passed for the five premium designs, language filtering, Sinhala content editing, second signatories, multi-line Sinhala text, bundled fonts, saved-design restoration and Sinhala-header recipient CSVs. Portrait single/bulk PDFs had correct A4 dimensions and page counts; the Sinhala editor also passed the 390px viewport overflow check.
+- A generated Sinhala PDF was independently rendered with PyMuPDF and inspected for Sinhala glyphs, line wrapping, signatures and paper borders. Intermediate SVGs contain their font data; no external font requests are needed.
+- The native Electron smoke test also exported a Sinhala portrait PDF using built file assets, saving only into the isolated temporary test directory. Desktop isolation and SQLite IPC checks continue to pass. No production printer was used.
+- Build includes OFL font notices from public/legal. Vite reports a size advisory for the on-demand inline font-data chunk; the dashboard bundle remains separate.

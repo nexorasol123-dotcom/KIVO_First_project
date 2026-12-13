@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -31,6 +31,7 @@ import { CertificateArtwork } from "./CertificateArtwork";
 import {
   exportError,
   initialFields,
+  localizedFields,
   loadDesigns,
   parseRecipients,
   templates,
@@ -51,6 +52,25 @@ const sample = {
   signatory: "Emma Williams",
   role: "Program Director",
 };
+function templatePreviewFields(t: CertificateTemplate) {
+  return t.language === "si"
+    ? {
+        ...initialFields(t),
+        recipient: "නදීෂා පෙරේරා",
+        organization: "ඔබේ අධ්‍යාපන ආයතනය",
+        course: "නායකත්ව හා කුසලතා සංවර්ධනය",
+        signatory: "කමල් පෙරේරා",
+        role: "වැඩසටහන් අධ්‍යක්ෂ",
+      }
+    : {
+        ...initialFields(t),
+        recipient: sample.recipient,
+        organization: sample.organization,
+        course: sample.course,
+        signatory: sample.signatory,
+        role: sample.role,
+      };
+}
 const categories = [
   "All templates",
   ...new Set(templates.map((t) => t.category)),
@@ -82,6 +102,22 @@ export default function CertificateStudio({
     "templates",
   );
   const [category, setCategory] = useState("All templates");
+  const [languageFilter, setLanguageFilter] = useState<"all" | "si" | "en">(
+    "all",
+  );
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      document.fonts.load('20px "Noto Sans Sinhala"'),
+      document.fonts.load('40px "Great Vibes"'),
+    ]).then(() => {
+      if (active) setFontsReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState(loadFavorites);
   const [saved, setSaved] = useState(loadDesigns);
@@ -95,6 +131,10 @@ export default function CertificateStudio({
   const [recipientIndex, setRecipientIndex] = useState(0);
   const [csvName, setCsvName] = useState("");
   const [busy, setBusy] = useState(false);
+  const si = fields.language === "si";
+  const l = (en: string, sinhala: string) => (si ? sinhala : en);
+  const orientation =
+    template.orientation === "portrait" ? "portrait" : "landscape";
   const [progress, setProgress] = useState(0);
   const [issue, setIssue] = useState("");
   const cancelRef = useRef<AbortController | null>(null);
@@ -102,6 +142,7 @@ export default function CertificateStudio({
   const filtered = templates.filter(
     (t) =>
       (category === "All templates" || t.category === category) &&
+      (languageFilter === "all" || (t.language || "en") === languageFilter) &&
       (tab !== "favorites" || favorites.includes(t.id)) &&
       `${t.name} ${t.category} ${t.description}`
         .toLowerCase()
@@ -327,7 +368,11 @@ export default function CertificateStudio({
       }
     : fields;
   return (
-    <main className="certificate-studio" id="certificates">
+    <main
+      className="certificate-studio"
+      id="certificates"
+      data-fonts-ready={fontsReady}
+    >
       {editing ? (
         <>
           <div className="studio-editor-heading">
@@ -351,7 +396,7 @@ export default function CertificateStudio({
                   : savedId
                     ? "Saved on this device"
                     : "Make this moment their own"}{" "}
-                · A4 landscape
+                · A4 {orientation}
               </p>
             </div>
             <div className="studio-heading-buttons">
@@ -397,10 +442,13 @@ export default function CertificateStudio({
                 <span>
                   {template.category}
                   <i />
-                  297 × 210 mm
+                  {orientation === "portrait" ? "210 × 297 mm" : "297 × 210 mm"}
                 </span>
               </div>
-              <div className="certificate-canvas" ref={previewRef}>
+              <div
+                className={`certificate-canvas ${orientation === "portrait" ? "is-portrait" : ""}`}
+                ref={previewRef}
+              >
                 <CertificateArtwork
                   template={template}
                   fields={previewFields}
@@ -409,7 +457,7 @@ export default function CertificateStudio({
               <div className="preview-bottom">
                 <span>
                   <ShieldCheck size={14} />
-                  300 DPI export · A4 landscape
+                  300 DPI export · A4 {orientation}
                 </span>
                 <span>Actual content preview</span>
               </div>
@@ -440,11 +488,42 @@ export default function CertificateStudio({
                 </p>
               </div>
             </section>
-            <aside className="certificate-controls">
+            <aside
+              className={`certificate-controls ${si ? "is-sinhala" : ""}`}
+              lang={fields.language}
+            >
               <div className="controls-heading">
                 <SlidersHorizontal size={17} />
-                <h2>Make it yours</h2>
+                <h2>{l("Make it yours", "ඔබට අවශ්‍ය ලෙස සකසන්න")}</h2>
               </div>
+              <label className="certificate-language">
+                Certificate language / සහතිකයේ භාෂාව
+                <select
+                  aria-label="Certificate language"
+                  value={fields.language}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setFields((f) => ({
+                      ...f,
+                      ...localizedFields(
+                        e.target.value as "en" | "si",
+                        template.category,
+                      ),
+                    }));
+                    setDirty(true);
+                    setIssue("");
+                  }}
+                >
+                  <option value="en">English</option>
+                  <option value="si">සිංහල — Sinhala</option>
+                </select>
+                <small>
+                  {l(
+                    "Applies language defaults to headings and labels. Names and details stay as entered.",
+                    "ශීර්ෂ සහ ලේබල් සඳහා සිංහල පෙළ යෙදේ. ඇතුළත් කළ නම් සහ විස්තර වෙනස් නොවේ.",
+                  )}
+                </small>
+              </label>
               <div className="control-tabs">
                 {(["content", "design", "bulk"] as const).map((p) => (
                   <button
@@ -460,8 +539,10 @@ export default function CertificateStudio({
                       <FileSpreadsheet size={14} />
                     )}{" "}
                     {p === "bulk"
-                      ? "Bulk create"
-                      : p[0].toUpperCase() + p.slice(1)}
+                      ? l("Bulk create", "සමූහ නිර්මාණ")
+                      : p === "content"
+                        ? l("Content", "විස්තර")
+                        : l("Design", "සැලසුම")}
                   </button>
                 ))}
               </div>
@@ -469,29 +550,49 @@ export default function CertificateStudio({
                 {panel === "content" ? (
                   <div className="certificate-form">
                     <div className="form-section-title">
-                      THE DETAILS THAT MATTER
+                      {l("THE DETAILS THAT MATTER", "සහතිකයේ විස්තර")}
                     </div>
                     {(
                       [
                         [
                           "recipient",
-                          "Recipient name",
-                          "e.g. Alexandra Morgan",
+                          l("Recipient name", "සහතිකලාභියාගේ නම"),
+                          l("e.g. Alexandra Morgan", "උදා: නදීෂා පෙරේරා"),
                           100,
                         ],
                         [
                           "organization",
-                          "Institution / organization",
-                          "Your institution name",
+                          l("Institution / organization", "ආයතනයේ / පාසලේ නම"),
+                          l("Your institution name", "ඔබේ ආයතනයේ නම"),
                           100,
                         ],
                         [
                           "course",
-                          "Course / achievement",
-                          "e.g. Graphic Design Fundamentals",
+                          l("Course / achievement", "පාඨමාලාව / ජයග්‍රහණය"),
+                          l(
+                            "e.g. Graphic Design Fundamentals",
+                            "උදා: නායකත්ව පුහුණු වැඩසටහන",
+                          ),
                           140,
                         ],
-                        ["title", "Certificate subtitle", "OF COMPLETION", 50],
+                        [
+                          "heading",
+                          l("Certificate heading", "සහතිකයේ ප්‍රධාන ශීර්ෂය"),
+                          l("CERTIFICATE", "සහතික පත්‍රය"),
+                          80,
+                        ],
+                        [
+                          "title",
+                          l("Certificate subtitle", "සහතිකයේ උපශීර්ෂය"),
+                          l("OF COMPLETION", "පාඨමාලා සම්පූර්ණ කිරීම"),
+                          100,
+                        ],
+                        [
+                          "presentation",
+                          l("Presentation line", "පිරිනැමීමේ පෙළ"),
+                          "",
+                          160,
+                        ],
                       ] as const
                     ).map(([key, label, placeholder, max]) => (
                       <label key={key}>
@@ -505,18 +606,25 @@ export default function CertificateStudio({
                       </label>
                     ))}
                     <label>
-                      Recognition message
+                      {l("Recognition message", "සහතිකයේ විස්තරාත්මක පෙළ")}
                       <textarea
+                        aria-label={l(
+                          "Recognition message",
+                          "සහතිකයේ විස්තරාත්මක පෙළ",
+                        )}
+                        aria-describedby="certificate-message-count"
                         value={fields.message}
-                        maxLength={180}
+                        maxLength={700}
                         rows={3}
                         onChange={(e) => update("message", e.target.value)}
                       />
-                      <small>{fields.message.length}/180 characters</small>
+                      <small id="certificate-message-count">
+                        {fields.message.length}/700 {l("characters", "අක්ෂර")}
+                      </small>
                     </label>
                     <div className="form-pair">
                       <label>
-                        Issue date
+                        {l("Issue date", "නිකුත් කළ දිනය")}
                         <input
                           type="date"
                           value={fields.date}
@@ -524,7 +632,7 @@ export default function CertificateStudio({
                         />
                       </label>
                       <label>
-                        Certificate number
+                        {l("Certificate number", "සහතික අංකය")}
                         <input
                           value={fields.serial}
                           maxLength={40}
@@ -532,9 +640,19 @@ export default function CertificateStudio({
                         />
                       </label>
                     </div>
-                    <div className="form-section-title">SIGNED WITH PRIDE</div>
                     <label>
-                      Signatory name
+                      {l("Date caption", "දින ලේබලය")}
+                      <input
+                        value={fields.dateLabel}
+                        maxLength={80}
+                        onChange={(e) => update("dateLabel", e.target.value)}
+                      />
+                    </label>
+                    <div className="form-section-title">
+                      {l("SIGNED WITH PRIDE", "අත්සන් සහ තනතුරු")}
+                    </div>
+                    <label>
+                      {l("Signatory name", "අත්සන්කරුගේ නම")}
                       <input
                         value={fields.signatory}
                         maxLength={80}
@@ -543,11 +661,41 @@ export default function CertificateStudio({
                       />
                     </label>
                     <label>
-                      Signatory role
+                      {l("Signatory role", "අත්සන්කරුගේ තනතුර")}
                       <input
                         value={fields.role}
                         maxLength={80}
                         onChange={(e) => update("role", e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {l(
+                        "Second signatory (optional)",
+                        "දෙවන අත්සන්කරු (අත්‍යවශ්‍ය නොවේ)",
+                      )}
+                      <input
+                        value={fields.signatory2}
+                        maxLength={80}
+                        onChange={(e) => update("signatory2", e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {l("Second signatory role", "දෙවන අත්සන්කරුගේ තනතුර")}
+                      <input
+                        value={fields.role2}
+                        maxLength={80}
+                        onChange={(e) => update("role2", e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {l(
+                        "Footer note (optional)",
+                        "පහළ සටහන (අත්‍යවශ්‍ය නොවේ)",
+                      )}
+                      <input
+                        value={fields.footer}
+                        maxLength={180}
+                        onChange={(e) => update("footer", e.target.value)}
                       />
                     </label>
                   </div>
@@ -596,15 +744,24 @@ export default function CertificateStudio({
                       ))}
                     </div>
                     <label>
-                      Typography
+                      {l("Typography", "අක්ෂර රටාව")}
                       <select
                         value={fields.font}
                         onChange={(e) =>
-                          update("font", e.target.value as "serif" | "sans")
+                          update(
+                            "font",
+                            e.target.value as CertificateFields["font"],
+                          )
                         }
                       >
                         <option value="serif">Classic serif · Georgia</option>
                         <option value="sans">Modern sans · Arial</option>
+                        <option value="sinhala">
+                          සිංහල · Noto Sans Sinhala
+                        </option>
+                        <option value="script">
+                          Elegant script · Great Vibes
+                        </option>
                       </select>
                     </label>
                     <label className="logo-upload">
@@ -672,7 +829,9 @@ export default function CertificateStudio({
                         downloadFile(
                           new Blob(
                             [
-                              "\ufeffname,course\r\nAlexandra Morgan,Creative Design\r\nDaniel Perera,Creative Design\r\n",
+                              si
+                                ? "\ufeffනම,පාඨමාලාව\r\nනදීෂා පෙරේරා,නායකත්ව පුහුණුව\r\nකසුන් සිල්වා,නායකත්ව පුහුණුව\r\n"
+                                : "\ufeffname,course\r\nAlexandra Morgan,Creative Design\r\nDaniel Perera,Creative Design\r\n",
                             ],
                             { type: "text/csv;charset=utf-8" },
                           ),
@@ -838,7 +997,7 @@ export default function CertificateStudio({
                 </span>
               </div>
               <span className="hero-art-caption">
-                THE HERITAGE COLLECTION · TEMPLATE PREVIEW
+                {templates[0].name.toUpperCase()} COLLECTION · TEMPLATE PREVIEW
               </span>
             </div>
           </section>
@@ -948,13 +1107,36 @@ export default function CertificateStudio({
                   )}
                 </label>
               </div>
+              {tab !== "saved" && (
+                <div className="template-language-filter">
+                  <span>Template language</span>
+                  <div>
+                    {(
+                      [
+                        ["all", "All designs"],
+                        ["si", "සිංහල"],
+                        ["en", "English"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        className={languageFilter === value ? "active" : ""}
+                        onClick={() => setLanguageFilter(value)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <small>Every design can be personalized in Sinhala.</small>
+                </div>
+              )}
               <div className="library-results">
                 <span>
                   {tab === "saved" ? filteredSaved.length : filtered.length}{" "}
                   {tab === "saved" ? "saved designs" : "original templates"}
                 </span>
                 <span>
-                  A4 landscape
+                  A4 · Portrait & landscape
                   <ChevronRight size={11} />
                   Personalizable
                 </span>
@@ -1021,13 +1203,7 @@ export default function CertificateStudio({
                           >
                             <CertificateArtwork
                               template={t}
-                              fields={{
-                                ...sample,
-                                ...{
-                                  title: initialFields(t).title,
-                                  accent: t.color,
-                                },
-                              }}
+                              fields={templatePreviewFields(t)}
                             />
                             <span className="template-open">
                               Make it yours
@@ -1080,7 +1256,9 @@ export default function CertificateStudio({
                             <i style={{ background: t.background }} />
                             <i style={{ background: "#313b43" }} />
                           </span>
-                          <small>A4 · LANDSCAPE</small>
+                          <small>
+                            A4 · {(t.orientation || "landscape").toUpperCase()}
+                          </small>
                           <span>Original design</span>
                         </div>
                       </article>

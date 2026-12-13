@@ -21,3 +21,14 @@
 - [x] Actual 300 DPI A4 landscape single/bulk PDF export and cancellation
 - [x] Kivo Technologies UI, documentation and PDF metadata branding
 - [x] Complete regression checks and feature branch handoff (`feature/certificate-studio`)
+
+# Premium templates and Sinhala personalization
+
+- [x] Five original premium designs inspired by the provided samples (13 templates total)
+- [x] Portrait and landscape A4 preview/export
+- [x] Sinhala language defaults, editor labels and fully editable certificate wording
+- [x] Bundled Sinhala/script fonts with export embedding and OFL notices
+- [x] Measured text wrapping, deterministic Sinhala dates and second signatory
+- [x] Sinhala CSV headers/recipients and legacy saved-design migration
+- [x] Twelve unit/integration tests, browser regressions, Sinhala single/bulk PDF and native Electron export checks
+- [x] Push updates to the Certificate Studio pull request (`feature/certificate-studio`)
