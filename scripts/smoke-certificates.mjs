@@ -17,7 +17,7 @@ mkdirSync("artifacts", { recursive: true });
 try {
   await page.goto("http://127.0.0.1:5173/#certificates");
   await page.getByRole("heading", { name: "Certificate Studio." }).waitFor();
-  if ((await page.locator(".certificate-template-card").count()) !== 13)
+  if ((await page.locator(".certificate-template-card").count()) !== 18)
     throw new Error("Original template library is incomplete");
   await page.screenshot({
     path: "artifacts/certificate-library.png",
@@ -31,7 +31,7 @@ try {
     throw new Error("Favorite filter failed");
   await page.getByRole("button", { name: /^Template library/ }).click();
   await page.getByRole("button", { name: /^Achievement/ }).click();
-  if ((await page.locator(".certificate-template-card").count()) !== 2)
+  if ((await page.locator(".certificate-template-card").count()) !== 3)
     throw new Error("Occasion filter failed");
   await page.getByRole("button", { name: /^All templates/ }).click();
   await page

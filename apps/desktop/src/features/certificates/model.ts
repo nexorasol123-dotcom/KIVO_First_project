@@ -22,7 +22,12 @@ export interface CertificateTemplate {
     | "regal"
     | "crimson"
     | "siyapatha"
-    | "chancellor";
+    | "chancellor"
+    | "nelum"
+    | "sapphire"
+    | "araliya"
+    | "sandalwood"
+    | "emerald";
   orientation?: "landscape" | "portrait";
   language?: "en" | "si";
   color: string;
@@ -30,6 +35,62 @@ export interface CertificateTemplate {
   tag?: string;
 }
 export const templates: CertificateTemplate[] = [
+  {
+    id: "nelum-gold",
+    name: "Nelum Gold · නෙළුම්",
+    category: "Completion",
+    description: "නෙළුම් මල් සහ රන් මායිම් සහිත අභිමානවත් සැලසුමක්.",
+    style: "nelum",
+    color: "#ab8739",
+    background: "#fffdf7",
+    language: "si",
+    tag: "සිංහල",
+  },
+  {
+    id: "sapphire-sinhala",
+    name: "Neela Lekha · නීල ලේඛා",
+    category: "Participation",
+    description: "නිල් සහ රන් රේඛා සමඟ නවීන සිංහල සහතිකයක්.",
+    style: "sapphire",
+    color: "#ba9247",
+    background: "#fff",
+    language: "si",
+    tag: "සිංහල",
+  },
+  {
+    id: "araliya-merit",
+    name: "Araliya Merit · අරලිය",
+    category: "Achievement",
+    description: "ලා පැහැති මල් රටා සහිත විශිෂ්ටත්ව ඇගයීමක්.",
+    style: "araliya",
+    color: "#9b5363",
+    background: "#fffaf8",
+    language: "si",
+    tag: "සිංහල",
+  },
+  {
+    id: "sandalwood-honour",
+    name: "Sandun Honour · සඳුන්",
+    category: "Appreciation",
+    description: "සාම්ප්‍රදායික රතු සහ රන් පෝට්‍රේට් සහතිකයක්.",
+    style: "sandalwood",
+    color: "#a17332",
+    background: "#fffdf6",
+    orientation: "portrait",
+    language: "si",
+    tag: "සිංහල",
+  },
+  {
+    id: "emerald-scholars",
+    name: "Haritha Scholar · හරිත",
+    category: "Training",
+    description: "හරිත ජ්‍යාමිතික රාමුවක් සහිත පුහුණු සහතිකයක්.",
+    style: "emerald",
+    color: "#3a7460",
+    background: "#fcfdf9",
+    language: "si",
+    tag: "සිංහල",
+  },
   {
     id: "onyx-prestige",
     name: "Onyx Prestige",
@@ -176,7 +237,7 @@ export interface CertificateFields {
   role: string;
   serial: string;
   accent: string;
-  font: "serif" | "sans" | "sinhala" | "script";
+  font: "serif" | "sans" | "sinhala" | "script" | "abhaya";
   logo: string;
   signature: string;
   signature2: string;
@@ -258,7 +319,7 @@ export function initialFields(t: CertificateTemplate): CertificateFields {
     accent: t.color,
     font:
       t.language === "si"
-        ? "sinhala"
+        ? "abhaya"
         : ["onyx", "regal", "crimson"].includes(t.style)
           ? "script"
           : "serif",
@@ -310,7 +371,9 @@ export function validFields(value: unknown): value is CertificateFields {
     ) &&
     /^#[0-9a-f]{6}$/i.test(String(fields.accent)) &&
     ["en", "si"].includes(String(fields.language)) &&
-    ["serif", "sans", "sinhala", "script"].includes(String(fields.font)) &&
+    ["serif", "sans", "sinhala", "script", "abhaya"].includes(
+      String(fields.font),
+    ) &&
     /^\d{4}-\d{2}-\d{2}$/.test(String(fields.date)) &&
     date.getFullYear() === dateParts[0] &&
     date.getMonth() + 1 === dateParts[1] &&

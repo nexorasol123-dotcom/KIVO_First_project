@@ -4,10 +4,15 @@ import {
   type CertificateFields,
   type CertificateTemplate,
 } from "./model";
-import { AwardSeal, PremiumDecoration } from "./PremiumDecoration";
+import {
+  AwardSeal,
+  PremiumDecoration,
+  decorationPart,
+} from "./PremiumDecoration";
 import { applyLayout } from "./applyLayout";
+import { sinhalaFonts, sinhalaTracking } from "./sinhala";
 
-const sinhalaFamily = "Noto Sans Sinhala, Arial, sans-serif";
+const sinhalaFamily = sinhalaFonts.sans;
 const segmenter = new Intl.Segmenter("si", { granularity: "grapheme" });
 const count = (text: string) => [...segmenter.segment(text)].length;
 let measuringContext: CanvasRenderingContext2D | null | undefined;
@@ -15,7 +20,7 @@ function measure(text: string, size: number, family: string) {
   if (typeof document !== "undefined") {
     measuringContext ??= document.createElement("canvas").getContext("2d");
     if (measuringContext) {
-      measuringContext.font = `${size}px "${family.split(",")[0]}"`;
+      measuringContext.font = `${size}px ${family}`;
       return measuringContext.measureText(text).width;
     }
   }
@@ -80,10 +85,18 @@ export function CertificateArtwork({
   const h = portrait ? 1200 : 848;
   const si = fields.language === "si";
   const c = fields.accent;
-  const bodyFont = sinhalaFamily;
+  const selectedSinhala =
+    fields.font === "abhaya" || (si && fields.font === "serif")
+      ? sinhalaFonts.serif
+      : sinhalaFamily;
+  const useSinhalaFamily =
+    si || fields.font === "abhaya" || fields.font === "sinhala";
+  const bodyFont = useSinhalaFamily ? selectedSinhala : sinhalaFamily;
+  const sinhalaSerif =
+    useSinhalaFamily && selectedSinhala === sinhalaFonts.serif;
   const nameFont =
-    fields.font === "sinhala"
-      ? sinhalaFamily
+    fields.font === "sinhala" || fields.font === "abhaya"
+      ? selectedSinhala
       : fields.font === "script"
         ? `Great Vibes, ${sinhalaFamily}`
         : fields.font === "serif"
@@ -112,7 +125,7 @@ export function CertificateArtwork({
   const date = formatCertificateDate(fields.date, fields.language);
   const body = paragraph(
     fields.message,
-    fields.layout.message?.fontSize || (si ? 20 : 17),
+    fields.layout.message?.fontSize || (si ? (sinhalaSerif ? 26 : 20) : 17),
     usable,
     portrait ? 7 : 4,
     bodyFont,
@@ -124,11 +137,11 @@ export function CertificateArtwork({
   const sigY = portrait ? 991 : 687;
   const leftX = portrait ? 224 : template.style === "regal" ? 485 : 340;
   const rightX = portrait ? 624 : template.style === "regal" ? 990 : 890;
-  const headingFont = si
-    ? sinhalaFamily
+  const headingFont = useSinhalaFamily
+    ? selectedSinhala
     : fields.font === "sans"
-      ? "Arial"
-      : "Georgia";
+      ? `Arial, ${sinhalaFamily}`
+      : `Georgia, ${sinhalaFamily}`;
   const hasSecond = Boolean(fields.signatory2 || fields.signature2);
   const primaryX = portrait && !hasSecond ? leftX : rightX;
   const logoY = portrait ? 68 : template.style === "regal" ? 40 : 67;
@@ -141,6 +154,8 @@ export function CertificateArtwork({
       role="img"
       aria-label={label}
       data-language={fields.language}
+      lang={fields.language}
+      xmlLang={fields.language}
     >
       {fontCss && (
         <defs>
@@ -148,21 +163,53 @@ export function CertificateArtwork({
         </defs>
       )}
       <rect width={w} height={h} fill={template.background} />
-      <PremiumDecoration template={template} color={c} id={id} />
-      {template.style === "siyapatha" && body.lines.length <= 5 && (
-        <AwardSeal x={424} y={866} color={c} id={id} red />
-      )}
+      <PremiumDecoration
+        template={template}
+        color={c}
+        id={id}
+        layout={fields.layout}
+      />
+      {template.style === "siyapatha" &&
+        decorationPart(
+          "seal",
+          424,
+          866,
+          <AwardSeal x={424} y={866} color={c} id={id} red />,
+        )}
       {template.style === "classic" && (
         <g fill="none" stroke={c}>
-          <rect x="32" y="32" width="1136" height="784" strokeWidth="2" />
-          <rect x="43" y="43" width="1114" height="762" strokeWidth=".8" />
+          <g
+            data-element="frame"
+            data-kind="design"
+            data-anchor-x={600}
+            data-anchor-y={424}
+          >
+            <rect x="32" y="32" width="1136" height="784" strokeWidth="2" />
+            <rect x="43" y="43" width="1114" height="762" strokeWidth=".8" />
+          </g>
           {[
             [55, 55, 0],
             [1145, 55, 90],
             [1145, 793, 180],
             [55, 793, 270],
           ].map(([px, py, r], i) => (
-            <g key={i} transform={`translate(${px} ${py}) rotate(${r})`}>
+            <g
+              key={i}
+              data-element={
+                (
+                  [
+                    "cornerTopLeft",
+                    "cornerTopRight",
+                    "cornerBottomRight",
+                    "cornerBottomLeft",
+                  ] as const
+                )[i]
+              }
+              data-kind="design"
+              data-anchor-x={px}
+              data-anchor-y={py}
+              transform={`translate(${px} ${py}) rotate(${r})`}
+            >
               <path
                 d="M0 85V0H85M10 65V10H65M0 25Q25 25 25 0M0 45Q45 45 45 0"
                 strokeWidth="2"
@@ -174,19 +221,37 @@ export function CertificateArtwork({
       )}
       {template.style === "modern" && (
         <>
-          <path d="M0 0H340L0 340Z" fill={c} />
+          <g
+            data-element="topPanel"
+            data-kind="design"
+            data-anchor-x={170}
+            data-anchor-y={170}
+          >
+            <path d="M0 0H340L0 340Z" fill={c} />
+            <path
+              d="M0 85L255 0H320L0 320Z"
+              fill={template.background}
+              opacity=".14"
+            />
+          </g>
+          <g
+            data-element="bottomPanel"
+            data-kind="design"
+            data-anchor-x={1030}
+            data-anchor-y={678}
+          >
+            <path d="M1200 848H860L1200 508Z" fill={c} />
+            <path
+              d="M1200 760L945 848H880L1200 528Z"
+              fill={template.background}
+              opacity=".13"
+            />
+          </g>
           <path
-            d="M0 85L255 0H320L0 320Z"
-            fill={template.background}
-            opacity=".14"
-          />
-          <path d="M1200 848H860L1200 508Z" fill={c} />
-          <path
-            d="M1200 760L945 848H880L1200 528Z"
-            fill={template.background}
-            opacity=".13"
-          />
-          <path
+            data-element="frame"
+            data-kind="design"
+            data-anchor-x={600}
+            data-anchor-y={424}
             d="M380 42H1158V456M42 392V806H820"
             stroke={c}
             strokeWidth="1"
@@ -198,6 +263,10 @@ export function CertificateArtwork({
       {template.style === "botanical" && (
         <>
           <rect
+            data-element="frame"
+            data-kind="design"
+            data-anchor-x={600}
+            data-anchor-y={424}
             x="36"
             y="36"
             width="1128"
@@ -210,6 +279,10 @@ export function CertificateArtwork({
           {[false, true].map((m) => (
             <g
               key={String(m)}
+              data-element={m ? "ornamentRight" : "ornamentLeft"}
+              data-kind="design"
+              data-anchor-x={m ? 1050 : 150}
+              data-anchor-y={m ? 648 : 200}
               transform={m ? "translate(1200 848) rotate(180)" : ""}
               stroke={c}
               fill={c}
@@ -231,18 +304,46 @@ export function CertificateArtwork({
       )}
       {template.style === "minimal" && (
         <>
-          <rect width="1200" height="17" fill={c} />
-          <rect y="831" width="1200" height="17" fill={c} />
-          <circle cx="1120" cy="80" r="210" fill={c} opacity=".045" />
-          <circle
-            cx="1120"
-            cy="80"
-            r="158"
-            fill="none"
-            stroke={c}
-            opacity=".13"
+          <rect
+            data-element="topPanel"
+            data-kind="design"
+            data-anchor-x={600}
+            data-anchor-y={8}
+            width="1200"
+            height="17"
+            fill={c}
           />
+          <rect
+            data-element="bottomPanel"
+            data-kind="design"
+            data-anchor-x={600}
+            data-anchor-y={840}
+            y="831"
+            width="1200"
+            height="17"
+            fill={c}
+          />
+          <g
+            data-element="ornamentRight"
+            data-kind="design"
+            data-anchor-x={1120}
+            data-anchor-y={80}
+          >
+            <circle cx="1120" cy="80" r="210" fill={c} opacity=".045" />
+            <circle
+              cx="1120"
+              cy="80"
+              r="158"
+              fill="none"
+              stroke={c}
+              opacity=".13"
+            />
+          </g>
           <path
+            data-element="frame"
+            data-kind="design"
+            data-anchor-x={600}
+            data-anchor-y={424}
             d="M70 120V70H220M980 778H1130V728"
             fill="none"
             stroke={c}
@@ -250,7 +351,16 @@ export function CertificateArtwork({
           />
         </>
       )}
-      <g textAnchor="middle" fontFamily={bodyFont} fill="#30383d">
+      <g
+        textAnchor="middle"
+        fontFamily={bodyFont}
+        fill="#30383d"
+        style={{
+          fontKerning: "normal",
+          fontVariantLigatures: "normal",
+          fontFeatureSettings: "normal",
+        }}
+      >
         {fields.logo ? (
           <image
             data-element="logo"
@@ -302,15 +412,23 @@ export function CertificateArtwork({
         <text
           data-element="organization"
           x={headX}
-          y={portrait ? 211 : template.style === "regal" ? 139 : 169}
+          y={
+            portrait
+              ? template.style === "sandalwood"
+                ? 230
+                : 211
+              : template.style === "regal"
+                ? 139
+                : 169
+          }
           fontSize={fit(
             org.toUpperCase(),
-            si ? 23 : 15,
+            si ? (sinhalaSerif ? 28 : 23) : 15,
             portrait ? 620 : template.style === "onyx" ? 680 : usable,
             bodyFont,
           )}
           fill={c}
-          letterSpacing={si ? 0 : 2}
+          letterSpacing={sinhalaTracking(org, 2)}
         >
           {org.toUpperCase()}
         </text>
@@ -321,11 +439,21 @@ export function CertificateArtwork({
           fontFamily={headingFont}
           fontSize={fit(
             fields.heading,
-            portrait ? (si ? 43 : 39) : si ? 51 : 55,
+            portrait
+              ? si
+                ? sinhalaSerif
+                  ? 56
+                  : 43
+                : 39
+              : si
+                ? sinhalaSerif
+                  ? 64
+                  : 51
+                : 55,
             portrait ? 660 : template.style === "onyx" ? 760 : usable,
             headingFont,
           )}
-          letterSpacing={si ? 0 : 2}
+          letterSpacing={sinhalaTracking(fields.heading, 2)}
           fill={template.style === "regal" ? "#173d58" : c}
         >
           {fields.heading}
@@ -340,11 +468,15 @@ export function CertificateArtwork({
             portrait ? 650 : template.style === "onyx" ? 700 : usable,
             bodyFont,
           )}
-          letterSpacing={si ? 0 : 2}
+          letterSpacing={sinhalaTracking(fields.title, 2)}
         >
           {fields.title}
         </text>
         <path
+          data-element="headingDivider"
+          data-kind="design"
+          data-anchor-x={headX}
+          data-anchor-y={portrait ? 366 : 340}
           d={`M${headX - 80} ${portrait ? 366 : 340}h60m40 0h60`}
           stroke={c}
           strokeWidth=".8"
@@ -355,7 +487,7 @@ export function CertificateArtwork({
           x={x}
           y={portrait ? 404 : 358}
           fontSize={fit(fields.presentation, si ? 19 : 13, usable, bodyFont)}
-          letterSpacing={si ? 0 : 1.4}
+          letterSpacing={sinhalaTracking(fields.presentation, 1.4)}
           fill="#777b80"
         >
           {fields.presentation}
@@ -376,6 +508,10 @@ export function CertificateArtwork({
         </text>
         <path
           data-follow="recipient"
+          data-element="recipientLine"
+          data-kind="design"
+          data-anchor-x={x}
+          data-anchor-y={nameY + 21}
           d={`M${x - usable * 0.3} ${nameY + 21}h${usable * 0.6}`}
           stroke={c}
           strokeWidth=".8"
@@ -386,12 +522,14 @@ export function CertificateArtwork({
             data-element="course"
             x={x}
             y={courseY}
-            fontFamily={si ? bodyFont : "Georgia"}
+            fontFamily={
+              useSinhalaFamily ? bodyFont : `Georgia, ${sinhalaFamily}`
+            }
             fontSize={fit(
               course,
               si ? 25 : 27,
               usable,
-              si ? bodyFont : "Georgia",
+              useSinhalaFamily ? bodyFont : `Georgia, ${sinhalaFamily}`,
             )}
             fill={c}
           >
@@ -403,12 +541,14 @@ export function CertificateArtwork({
             data-element="course"
             x={x}
             y={courseY}
-            fontFamily={si ? bodyFont : "Georgia"}
+            fontFamily={
+              useSinhalaFamily ? bodyFont : `Georgia, ${sinhalaFamily}`
+            }
             fontSize={fit(
               course,
               si ? 28 : 31,
               usable,
-              si ? bodyFont : "Georgia",
+              useSinhalaFamily ? bodyFont : `Georgia, ${sinhalaFamily}`,
             )}
             fill={c}
           >
@@ -488,6 +628,10 @@ export function CertificateArtwork({
           data-follow={
             hasSecond ? "signatory2" : portrait ? "signatory" : "date"
           }
+          data-element="leftSignatureLine"
+          data-kind="design"
+          data-anchor-x={leftX}
+          data-anchor-y={sigY + 19}
           d={`M${leftX - 110} ${sigY + 19}h220`}
           stroke={c}
           opacity=".5"
@@ -533,6 +677,10 @@ export function CertificateArtwork({
         </text>
         <path
           data-follow={portrait && !hasSecond ? "date" : "signatory"}
+          data-element="rightSignatureLine"
+          data-kind="design"
+          data-anchor-x={rightX}
+          data-anchor-y={sigY + 19}
           d={`M${rightX - 110} ${sigY + 19}h220`}
           stroke={c}
           opacity=".5"
@@ -574,8 +722,24 @@ export function CertificateArtwork({
           </text>
         )}
         {!portrait &&
-          !["regal", "onyx", "crimson"].includes(template.style) && (
-            <g transform="translate(610 697)" fill="none" stroke={c}>
+          ![
+            "regal",
+            "onyx",
+            "crimson",
+            "nelum",
+            "sapphire",
+            "araliya",
+            "emerald",
+          ].includes(template.style) && (
+            <g
+              data-element="seal"
+              data-kind="design"
+              data-anchor-x={610}
+              data-anchor-y={697}
+              transform="translate(610 697)"
+              fill="none"
+              stroke={c}
+            >
               <circle r="32" opacity=".4" />
               <circle r="25" strokeWidth=".7" />
               {Array.from({ length: 18 }, (_, i) => (

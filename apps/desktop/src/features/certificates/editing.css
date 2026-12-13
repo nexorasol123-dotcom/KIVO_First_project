@@ -414,3 +414,105 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+.design-part-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 11px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.design-part-tools > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Noto Sans Sinhala", Arial, sans-serif;
+  min-width: 0;
+}
+.design-part-tools > label:first-child {
+  flex: 1;
+}
+.design-part-tools input[type="range"] {
+  min-width: 60px;
+  flex: 1;
+  accent-color: #9c83c4;
+}
+.design-part-tools input[type="checkbox"] {
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  accent-color: #9c83c4;
+}
+.certificate-canvas.is-interactive {
+  overflow: hidden;
+}
+.certificate-canvas.is-interactive [data-edit-hidden="true"] {
+  pointer-events: none !important;
+}
+.certificate-selection > i {
+  pointer-events: auto;
+  touch-action: none;
+  width: 8px;
+  height: 8px;
+  cursor: nwse-resize;
+}
+.certificate-selection > i:nth-of-type(2),
+.certificate-selection > i:nth-of-type(3) {
+  cursor: nesw-resize;
+}
+.sinhala-typing-help {
+  font-family: "Noto Sans Sinhala", Arial, sans-serif;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 15px 17px;
+  margin-top: 16px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+.sinhala-typing-help > b {
+  font-size: 11px;
+  color: var(--text);
+  font-weight: 500;
+}
+.sinhala-typing-help > p {
+  font-size: 10px;
+  margin: 7px 0;
+}
+.sinhala-typing-help > small {
+  font-size: 9px;
+  display: block;
+}
+.sinhala-typing-help > span {
+  font-family: "Abhaya Libre", "Noto Sans Sinhala", serif;
+  display: block;
+  font-size: 23px;
+  color: var(--accent);
+  margin-top: 12px;
+}
+.certificate-canvas svg text {
+  font-kerning: normal;
+  font-variant-ligatures: normal;
+}
+@media (max-width: 720px) {
+  .design-part-tools {
+    gap: 10px;
+  }
+  .design-part-tools > label:first-child {
+    flex-basis: 100%;
+  }
+  .certificate-selection > i {
+    width: 12px;
+    height: 12px;
+  }
+  .sinhala-typing-help {
+    padding: 13px;
+  }
+  .sinhala-typing-help > p {
+    font-size: 10px;
+  }
+}

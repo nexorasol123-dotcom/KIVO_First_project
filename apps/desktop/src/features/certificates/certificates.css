@@ -1,6 +1,14 @@
 @font-face {
+  font-family: "Abhaya Libre";
+  src: url("../../assets/fonts/AbhayaLibre-Regular.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+@font-face {
   font-family: "Noto Sans Sinhala";
-  src: url("../../assets/fonts/NotoSansSinhala-Regular.ttf") format("truetype");
+  src: url("../../assets/fonts/NotoSansSinhala-Regular.ttf?v=2.006")
+    format("truetype");
   font-display: swap;
   font-style: normal;
   font-weight: 400;

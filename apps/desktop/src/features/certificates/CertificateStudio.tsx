@@ -120,6 +120,7 @@ export default function CertificateStudio({
     Promise.all([
       document.fonts.load('20px "Noto Sans Sinhala"'),
       document.fonts.load('40px "Great Vibes"'),
+      document.fonts.load('24px "Abhaya Libre"'),
     ]).then(() => {
       if (active) setFontsReady(true);
     });
@@ -146,6 +147,7 @@ export default function CertificateStudio({
     null,
   );
   const [inspection, setInspection] = useState<ElementInspection | null>(null);
+  const [availableElements, setAvailableElements] = useState<ElementId[]>([]);
   const si = fields.language === "si";
   const l = (en: string, sinhala: string) => (si ? sinhala : en);
   const orientation =
@@ -522,6 +524,7 @@ export default function CertificateStudio({
                 </span>
               </div>
               <LayoutControls
+                available={availableElements}
                 selected={selectedElement}
                 onSelect={setSelectedElement}
                 layout={fields.layout}
@@ -533,6 +536,7 @@ export default function CertificateStudio({
                 disabled={editorBusy}
               />
               <InteractivePreview
+                onAvailable={setAvailableElements}
                 template={template}
                 fields={previewFields}
                 selected={selectedElement}
@@ -564,6 +568,20 @@ export default function CertificateStudio({
                     ))}
                   </select>
                 </label>
+              )}
+              {si && (
+                <div className="sinhala-typing-help">
+                  <b>සිංහල Unicode typing</b>
+                  <p>
+                    Helakuru හෝ Windows Sinhala Wijesekara යතුරුපුවරුවෙන් සෘජුව
+                    type කරන්න. නැතිනම් Unicode පෙළ paste කරන්න.
+                  </p>
+                  <small>
+                    Abhaya Libre: සාම්ප්‍රදායික පෙනුම · Noto Sans Sinhala: නවීන
+                    පෙනුම. FM/DL legacy පෙළ පළමුව Unicode බවට හරවන්න.
+                  </small>
+                  <span>ශ්‍රී · ක්‍රම · ශිෂ්‍ය · ප්‍රධාන</span>
+                </div>
               )}
               <div className="certificate-tip">
                 <Sparkles size={18} />
@@ -835,6 +853,7 @@ export default function CertificateStudio({
                       {l("Typography", "අක්ෂර රටාව")}
                       <select
                         value={fields.font}
+                        aria-label={l("Certificate font", "සහතිකයේ අක්ෂර රටාව")}
                         onChange={(e) =>
                           update(
                             "font",
@@ -846,6 +865,9 @@ export default function CertificateStudio({
                         <option value="sans">Modern sans · Arial</option>
                         <option value="sinhala">
                           සිංහල · Noto Sans Sinhala
+                        </option>
+                        <option value="abhaya">
+                          අභය ලිබ්‍රේ · Abhaya Libre (Sinhala serif)
                         </option>
                         <option value="script">
                           Elegant script · Great Vibes

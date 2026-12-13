@@ -42,3 +42,14 @@
 - [x] Persist layout/font/image edits with backwards-compatible saved designs
 - [x] Unit/integration checks and real browser editing/save/export verification
 - [x] Final regressions, desktop verification and GitHub handoff (`feature/certificate-studio`)
+
+# Editable design parts and expanded Sinhala library
+
+- [x] Independently move/resize ribbons, seals, panels, borders, ornaments and lines
+- [x] Corner resizing, rotation, visibility, edge bleed and reset controls
+- [x] Five new Sinhala-first designs (18 templates total, six Sinhala-first)
+- [x] Replace Noto v2.002 with v2.006 and add Abhaya Libre with OFL notices
+- [x] Correct fallback font measurements, zero Sinhala tracking and preserve Unicode joiners
+- [x] Helakuru/Wijesekara Unicode typing guidance and font choices
+- [x] 21 unit/integration tests, browser regressions, font/decoration PDFs and native Electron export
+- [x] Publish the update to the Certificate Studio pull request (`feature/certificate-studio`)

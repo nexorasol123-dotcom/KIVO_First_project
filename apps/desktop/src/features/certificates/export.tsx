@@ -21,6 +21,7 @@ async function certificatePng(
   await Promise.all([
     document.fonts.load('20px "Noto Sans Sinhala"'),
     document.fonts.load('40px "Great Vibes"'),
+    document.fonts.load('24px "Abhaya Libre"'),
   ]);
   const svg = renderToStaticMarkup(
     <CertificateArtwork

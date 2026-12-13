@@ -50,17 +50,15 @@ try {
       ["Signatory name", "Emma Williams"],
     ])
       await page.getByRole("textbox", { name: label, exact: true }).fill(value);
-    await page
-      .locator(".certificate-canvas svg")
-      .screenshot({
-        path: `artifacts/premium-${name.toLowerCase().replaceAll(" ", "-")}.png`,
-      });
+    await page.locator(".certificate-canvas svg").screenshot({
+      path: `artifacts/premium-${name.toLowerCase().replaceAll(" ", "-")}.png`,
+    });
     await page
       .getByRole("button", { name: "All templates", exact: true })
       .click();
   }
   await page.getByRole("button", { name: "සිංහල", exact: true }).click();
-  if ((await page.locator(".certificate-template-card").count()) !== 1)
+  if ((await page.locator(".certificate-template-card").count()) !== 6)
     throw new Error("Sinhala template filter failed");
   await page
     .getByRole("button", {
@@ -126,15 +124,13 @@ try {
   )
     throw new Error("Sinhala saved design did not restore");
   await page.getByRole("button", { name: "සමූහ නිර්මාණ", exact: true }).click();
-  await page
-    .getByLabel("Import recipient CSV")
-    .setInputFiles({
-      name: "සිසුන්.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(
-        "\ufeffනම,පාඨමාලාව\r\nනදීෂා පෙරේරා,නායකත්ව පුහුණුව\r\nකසුන් සිල්වා,නිර්මාණශීලී චින්තනය\r\n",
-      ),
-    });
+  await page.getByLabel("Import recipient CSV").setInputFiles({
+    name: "සිසුන්.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "\ufeffනම,පාඨමාලාව\r\nනදීෂා පෙරේරා,නායකත්ව පුහුණුව\r\nකසුන් සිල්වා,නිර්මාණශීලී චින්තනය\r\n",
+    ),
+  });
   await page.getByText("2 recipients ready").waitFor();
   await downloadPdf(
     "Export 2 certificates",

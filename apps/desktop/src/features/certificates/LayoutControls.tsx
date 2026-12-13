@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import {
   elementIds,
   elementLabels,
-  imageElements,
+  scalableElements,
+  designElements,
   pointRatio,
   type CertificateLayout,
   type ElementId,
@@ -20,6 +21,7 @@ export function LayoutControls({
   portrait,
   si,
   disabled,
+  available,
 }: {
   selected: ElementId | null;
   onSelect: (id: ElementId | null) => void;
@@ -30,8 +32,9 @@ export function LayoutControls({
   portrait: boolean;
   si: boolean;
   disabled: boolean;
+  available: readonly ElementId[];
 }) {
-  const image = selected ? imageElements.includes(selected) : false;
+  const image = selected ? scalableElements.includes(selected) : false;
   const style = selected ? layout[selected] || {} : {};
   const ratio = pointRatio(portrait);
   const size =
@@ -81,11 +84,13 @@ export function LayoutControls({
             <option value="">
               {si ? "අංගයක් තෝරන්න…" : "Click or select an element…"}
             </option>
-            {elementIds.map((id) => (
-              <option key={id} value={id}>
-                {elementLabels[id][si ? 1 : 0]}
-              </option>
-            ))}
+            {elementIds
+              .filter((id) => available.includes(id))
+              .map((id) => (
+                <option key={id} value={id}>
+                  {elementLabels[id][si ? 1 : 0]}
+                </option>
+              ))}
           </select>
         </label>
         <div className="layout-size-input">
@@ -150,11 +155,43 @@ export function LayoutControls({
           {si ? "අංගය යළි සකසන්න" : "Reset selected"}
         </button>
       </fieldset>
+      {selected && image && (
+        <div className="design-part-tools">
+          <label>
+            {si ? "කරකැවීම" : "Rotation"}
+            <input
+              aria-label="Element rotation degrees"
+              type="range"
+              min="-180"
+              max="180"
+              step="1"
+              disabled={disabled}
+              value={style.rotation || 0}
+              onChange={(e) =>
+                onEdit(selected, { rotation: Number(e.target.value) })
+              }
+            />
+            <span>{style.rotation || 0}°</span>
+          </label>
+          <label className="element-visibility">
+            <input
+              aria-label="Show selected element"
+              type="checkbox"
+              disabled={disabled}
+              checked={!style.hidden}
+              onChange={(e) => onEdit(selected, { hidden: !e.target.checked })}
+            />
+            {si ? "අංගය පෙන්වන්න" : "Show element"}
+          </label>
+        </div>
+      )}
       {selected && (
         <p className="layout-keyboard-tip">
           {si
             ? "අංගය තෝරා ඊතල යතුරු මගින් ද ගෙනයන්න. Shift සමග වේගයෙන් ගෙනයන්න."
-            : "Click the canvas, then use arrow keys to nudge. Shift + arrows moves faster."}
+            : selected && designElements.includes(selected)
+              ? "Drag decorative parts freely, including across the page edge. Reset selected restores their original layout."
+              : "Click the canvas, then use arrow keys to nudge. Shift + arrows moves faster."}
         </p>
       )}
     </div>

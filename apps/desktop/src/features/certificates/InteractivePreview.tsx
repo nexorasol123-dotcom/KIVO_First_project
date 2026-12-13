@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { CertificateArtwork } from "./CertificateArtwork";
 import {
   constrainDelta,
+  constrainDesignDelta,
+  designElements,
+  scalableElements,
   elementLabels,
   type Bounds,
   type ElementId,
@@ -19,6 +22,7 @@ export function InteractivePreview({
   onSelect,
   onEdit,
   onInspect,
+  onAvailable,
   disabled,
   ready,
 }: {
@@ -28,6 +32,7 @@ export function InteractivePreview({
   onSelect: (id: ElementId | null) => void;
   onEdit: (id: ElementId, patch: ElementLayout) => void;
   onInspect: (inspection: ElementInspection | null) => void;
+  onAvailable: (ids: ElementId[]) => void;
   disabled: boolean;
   ready: boolean;
 }) {
@@ -38,6 +43,7 @@ export function InteractivePreview({
     start: DOMPoint;
     offset: ElementLayout;
     bounds: Bounds;
+    resize?: { pivot: DOMPoint; distance: number };
   } | null>(null);
   const [box, setBox] = useState<Bounds | null>(null);
   function svgPoint(clientX: number, clientY: number) {
@@ -68,6 +74,14 @@ export function InteractivePreview({
   useLayoutEffect(() => {
     function inspect() {
       const root = container.current;
+      if (root)
+        onAvailable([
+          ...new Set(
+            [...root.querySelectorAll<SVGGElement>("[data-edit-id]")].map(
+              (el) => el.dataset.editId as ElementId,
+            ),
+          ),
+        ]);
       if (!root || !selected) {
         setBox(null);
         onInspect(null);
@@ -83,11 +97,16 @@ export function InteractivePreview({
       }
       const rect = element.getBoundingClientRect();
       const outer = root.getBoundingClientRect();
+      const paper = root.querySelector("svg")?.getBoundingClientRect() || rect;
+      const left = Math.max(rect.left, paper.left),
+        top = Math.max(rect.top, paper.top),
+        right = Math.min(rect.right, paper.right),
+        bottom = Math.min(rect.bottom, paper.bottom);
       setBox({
-        x: rect.left - outer.left,
-        y: rect.top - outer.top,
-        width: rect.width,
-        height: rect.height,
+        x: left - outer.left,
+        y: top - outer.top,
+        width: Math.max(0, right - left),
+        height: Math.max(0, bottom - top),
       });
       const bounds = elementBounds(selected);
       if (bounds)
@@ -106,7 +125,7 @@ export function InteractivePreview({
       observer.disconnect();
       window.removeEventListener("resize", inspect);
     };
-  }, [fields, selected, ready, onInspect]);
+  }, [fields, selected, ready, onInspect, onAvailable]);
   function start(event: PointerEvent<HTMLDivElement>) {
     if (disabled || event.button !== 0) return;
     const element = (event.target as Element).closest<SVGGElement>(
@@ -138,8 +157,26 @@ export function InteractivePreview({
     if (!active || active.pointer !== event.pointerId) return;
     const point = svgPoint(event.clientX, event.clientY);
     if (!point) return;
+    if (active.resize) {
+      const radius = Math.hypot(
+        point.x - active.resize.pivot.x,
+        point.y - active.resize.pivot.y,
+      );
+      onEdit(active.id, {
+        scale: Math.max(
+          0.2,
+          Math.min(
+            3,
+            ((active.offset.scale || 1) * radius) / active.resize.distance,
+          ),
+        ),
+      });
+      return;
+    }
     const portrait = template.orientation === "portrait";
-    const delta = constrainDelta(
+    const delta = (
+      designElements.includes(active.id) ? constrainDesignDelta : constrainDelta
+    )(
       point.x - active.start.x,
       point.y - active.start.y,
       active.bounds,
@@ -150,6 +187,38 @@ export function InteractivePreview({
       x: (active.offset.x || 0) + delta.x,
       y: (active.offset.y || 0) + delta.y,
     });
+  }
+  function startResize(event: PointerEvent<HTMLElement>) {
+    if (!selected || disabled || !scalableElements.includes(selected)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const root = container.current;
+    const element = root?.querySelector<SVGGElement>(
+      `[data-edit-id="${selected}"]`,
+    );
+    const matrix = element?.getScreenCTM();
+    const start = svgPoint(event.clientX, event.clientY);
+    const bounds = elementBounds(selected);
+    if (!root || !element || !matrix || !start || !bounds) return;
+    const anchor = new DOMPoint(
+      Number(element.dataset.editAnchorX || 0),
+      Number(element.dataset.editAnchorY || 0),
+    ).matrixTransform(matrix);
+    const pivot = svgPoint(anchor.x, anchor.y);
+    if (!pivot) return;
+    root.focus({ preventScroll: true });
+    root.setPointerCapture(event.pointerId);
+    drag.current = {
+      id: selected,
+      pointer: event.pointerId,
+      start,
+      offset: fields.layout[selected] || {},
+      bounds,
+      resize: {
+        pivot,
+        distance: Math.max(1, Math.hypot(start.x - pivot.x, start.y - pivot.y)),
+      },
+    };
   }
   const si = fields.language === "si";
   return (
@@ -185,7 +254,11 @@ export function InteractivePreview({
         const bounds = elementBounds(selected);
         if (!bounds) return;
         const portrait = template.orientation === "portrait";
-        const delta = constrainDelta(
+        const delta = (
+          designElements.includes(selected)
+            ? constrainDesignDelta
+            : constrainDelta
+        )(
           ...deltas[event.key],
           bounds,
           portrait ? 848 : 1200,
@@ -210,10 +283,14 @@ export function InteractivePreview({
           }}
         >
           <span>{elementLabels[selected][si ? 1 : 0]}</span>
-          <i />
-          <i />
-          <i />
-          <i />
+          {scalableElements.includes(selected) && (
+            <>
+              <i onPointerDown={startResize} />
+              <i onPointerDown={startResize} />
+              <i onPointerDown={startResize} />
+              <i onPointerDown={startResize} />
+            </>
+          )}
         </div>
       )}
     </div>
