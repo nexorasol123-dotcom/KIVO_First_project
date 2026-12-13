@@ -50,6 +50,7 @@ import {
 import { usePreferences } from "./store";
 import { Button, EmptyState } from "./components/ui";
 import NumberingStudio from "./components/NumberingStudio";
+import LabelStudio from "./components/LabelStudio";
 
 const navigation = [
   {
@@ -90,7 +91,7 @@ const navigation = [
 
 export default function App() {
   const { dark, collapsed, toggleSidebar, toggleTheme } = usePreferences();
-  const [page, setPage] = useState<"Dashboard" | "Numbering Studio">("Dashboard");
+  const [page, setPage] = useState<"Dashboard" | "Numbering Studio" | "Label Studio">("Dashboard");
   const isDashboard = page === "Dashboard";
   const [data, setData] = useState<Snapshot>(empty);
   const [loading, setLoading] = useState(true);
@@ -201,7 +202,7 @@ export default function App() {
   const coming = (name: string) =>
     setNotice(`${name} is planned for the next development phase.`);
   function navigate(name: string) {
-    if (name === "Dashboard" || name === "Numbering Studio") {
+    if (name === "Dashboard" || name === "Numbering Studio" || name === "Label Studio") {
       setPage(name);
       window.scrollTo(0, 0);
       return;
@@ -524,6 +525,7 @@ export default function App() {
                   ShieldCheck,
                   "purple",
                 ],
+                ["Label Studio", "Product labels & stickers", Layers3, "purple"],
                 [
                   "Template Library",
                   "A head start on every design",
@@ -813,8 +815,11 @@ export default function App() {
             </span>
           </footer>
         </main>
-        <main hidden={isDashboard}>
+        <main hidden={page !== "Numbering Studio"}>
           <NumberingStudio />
+        </main>
+        <main hidden={page !== "Label Studio"}>
+          <LabelStudio />
         </main>
       </div>
       {notice && (
@@ -897,7 +902,7 @@ export default function App() {
                 <span className="eyebrow">PRINTFLOW AI · FOUNDATION</span>
                 <h2 id="dialog-title">Your workspace guide</h2>
                 <p>
-                  This release includes the dashboard and Numbering Studio.
+                  This release includes the dashboard, Numbering Studio and Label Studio.
                   Other studio, business and
                   device integrations are planned for your team’s next phases.
                 </p>

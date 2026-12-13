@@ -1,56 +1,57 @@
-.numbering-studio {
+.print-studio {
   padding-bottom: 32px;
 }
 
-.numbering-layout {
+.print-studio-layout {
   display: grid;
   grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
 
-.numbering-settings {
+.print-studio-settings {
   display: grid;
   gap: 16px;
 }
 
-.numbering-card,
-.numbering-preview-bar,
-.numbering-preview-footer {
+.print-studio-card,
+.print-studio-preview-bar,
+.print-studio-preview-footer {
   padding: 18px;
 }
 
-.numbering-studio h2 {
+.print-studio h2 {
   margin: 0;
   font-size: 14px;
   font-weight: 650;
 }
 
-.numbering-fields {
+.print-studio-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 14px;
 }
 
-.numbering-fields label {
+.print-studio-fields label {
   display: grid;
   align-content: start;
   gap: 5px;
   font-size: 12px;
 }
 
-.numbering-field-wide {
+.print-studio-field-wide {
   grid-column: 1 / -1;
 }
 
-.numbering-help {
+.print-studio-help {
   margin: 10px 0 0;
   font-size: 12px;
 }
 
-.numbering-fields input,
-.numbering-fields select {
+.print-studio-fields input,
+.print-studio-fields select,
+.print-studio-fields textarea {
   width: 100%;
   min-width: 0;
   min-height: 34px;
@@ -61,7 +62,7 @@
   border-radius: 7px;
 }
 
-.numbering-range {
+.print-studio-range {
   display: flex;
   flex-wrap: wrap;
   gap: 5px 14px;
@@ -70,12 +71,12 @@
   overflow-wrap: anywhere;
 }
 
-.numbering-range b {
+.print-studio-range b {
   margin-left: 3px;
   font-family: Consolas, monospace;
 }
 
-.numbering-upload {
+.print-studio-upload {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -87,7 +88,7 @@
   border-radius: 7px;
 }
 
-.numbering-upload input {
+.print-studio-upload input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -95,39 +96,39 @@
   cursor: pointer;
 }
 
-.numbering-upload:focus-within {
+.print-studio-upload:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.numbering-file,
-.numbering-preview-bar,
-.numbering-pages {
+.print-studio-file,
+.print-studio-preview-bar,
+.print-studio-pages {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.numbering-file,
-.numbering-preview-bar {
+.print-studio-file,
+.print-studio-preview-bar {
   justify-content: space-between;
 }
 
-.numbering-file span {
+.print-studio-file span {
   overflow-wrap: anywhere;
 }
 
-.numbering-preview-bar p {
+.print-studio-preview-bar p {
   margin: 4px 0 0;
   font-size: 12px;
 }
 
-.numbering-pages span {
+.print-studio-pages span {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.numbering-preview-area {
+.print-studio-preview-area {
   display: grid;
   place-items: center;
   padding: clamp(12px, 3vw, 28px);
@@ -135,46 +136,53 @@
   border-block: 1px solid var(--line);
 }
 
-.numbering-preview-area canvas {
+.print-studio-preview-area canvas {
   display: block;
   height: auto;
   background: white;
   box-shadow: 0 3px 12px #16182b24;
+}
+
+.print-studio-preview-area .print-studio-placement-target {
   cursor: crosshair;
 }
 
-.numbering-preview-footer {
+.print-studio-fields textarea {
+  resize: vertical;
+}
+
+.print-studio-preview-footer {
   display: grid;
   gap: 4px;
   font-size: 12px;
 }
 
-.numbering-error {
+.print-studio-error {
   color: #b42318;
 }
 
-.dark .numbering-error {
+.dark .print-studio-error {
   color: #ffaba3;
 }
 
-.button.numbering-download {
+.button.print-studio-download {
   background: var(--accent);
   color: white;
 }
 
 @media (max-width: 900px) {
-  .numbering-layout {
+  .print-studio-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 440px) {
-  .numbering-studio .page-heading {
+  .print-studio .page-heading {
     align-items: start;
     flex-direction: column;
   }
 
-  .numbering-preview-bar {
+  .print-studio-preview-bar {
     flex-wrap: wrap;
   }
 }

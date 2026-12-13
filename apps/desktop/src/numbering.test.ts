@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fitArtwork, formatSerial, numberedPdf, sheetLayout, sheetSerialIndices } from "./numbering";
+import { fitArtwork, formatSerial, labelPdf, numberedPdf, sheetLayout, sheetSerialIndices } from "./print-sheet";
 
 it("pads serials to a minimum width and preserves larger values", () => {
   expect(formatSerial(5, 4, "INV-", "-A")).toBe("INV-0005-A");
@@ -67,4 +67,18 @@ it("exports each cut pile in order and leaves unused positions empty on uneven r
   expect(contents[0][1]).toContain("10.000 270.000 Td (RC-005)");
   expect(contents[1][1]).toContain("10.000 270.000 Td (RC-007)");
   expect(contents[0][1]).toContain("110.000 120.000 Td (RC-023)");
+});
+
+it("exports repeated labels at the configured size with a partial final sheet", async () => {
+  const sheet = sheetLayout({ width: 200, height: 300, columns: 2, rows: 2, margin: 10, gap: 10, itemWidth: 80, itemHeight: 100 });
+  if (!sheet) throw new Error("Expected a valid label sheet layout");
+  const artwork = { width: 333, height: 417, jpeg: Uint8Array.from([255, 216, 255, 217]).buffer };
+  const pdf = await labelPdf(sheet, 5, artwork).text();
+  expect(pdf).toContain("/Kids [4 0 R 6 0 R] /Count 2");
+  expect(pdf).toContain("/XObject << /Artwork 3 0 R >>");
+  expect(pdf).not.toContain("/Type /Font");
+  expect(pdf.match(/\/Subtype \/Image/g)).toHaveLength(1);
+  const sheets = [...pdf.matchAll(/\nstream\n(q [\s\S]*?)\nendstream/g)];
+  expect(sheets.map(([, content]) => content.match(/\/Artwork Do/g)?.length)).toEqual([4, 1]);
+  expect(sheets[1][1]).toContain("q 80.000 0 0 100.000 15.000 155.000 cm /Artwork Do Q");
 });

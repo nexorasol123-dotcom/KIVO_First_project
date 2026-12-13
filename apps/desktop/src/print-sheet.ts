@@ -104,10 +104,9 @@ type SerialPlacement = {
   fontSize: number;
 };
 
-type PdfOptions = {
+type SheetPdfOptions = {
   artwork?: Artwork;
   artworkScale?: number;
-  order?: NumberingOrder;
 };
 
 // Coordinates are in points from the top-left corner of the sheet or its item.
@@ -115,7 +114,20 @@ export function numberedPdf(
   sheet: SheetLayout,
   placement: SerialPlacement,
   serials: string[],
-  { artwork, artworkScale = 1, order = "sheet" }: PdfOptions = {},
+  { artwork, artworkScale, order = "sheet" }: SheetPdfOptions & { order?: NumberingOrder } = {},
+) {
+  return sheetPdf(sheet, serials.length, { artwork, artworkScale }, { placement, serials, order });
+}
+
+export function labelPdf(sheet: SheetLayout, count: number, artwork: Artwork) {
+  return sheetPdf(sheet, count, { artwork });
+}
+
+function sheetPdf(
+  sheet: SheetLayout,
+  count: number,
+  { artwork, artworkScale = 1 }: SheetPdfOptions,
+  numbering?: { placement: SerialPlacement; serials: string[]; order: NumberingOrder },
 ) {
   const chunks: (string | ArrayBuffer)[] = [];
   const offsets = [0];
@@ -134,39 +146,43 @@ export function numberedPdf(
       write("\nendstream");
     }
     write("\nendobj\n");
+    return id;
   }
 
-  const firstPage = artwork ? 5 : 4;
-  const sheetCount = Math.ceil(serials.length / sheet.cells.length);
+  const firstPage = 3 + Number(!!artwork) + Number(!!numbering);
+  const sheetCount = Math.ceil(count / sheet.cells.length);
   const pageRefs = Array.from({ length: sheetCount }, (_, i) => `${firstPage + i * 2} 0 R`);
   const point = (value: number) => value.toFixed(3);
   write("%PDF-1.4\n");
   object("<< /Type /Catalog /Pages 2 0 R >>");
   object(`<< /Type /Pages /Kids [${pageRefs.join(" ")}] /Count ${sheetCount} >>`);
-  object("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const fontId = numbering && object("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
 
-  const fitted = artwork && fitArtwork(sheet.cellWidth, sheet.cellHeight, artwork.width, artwork.height, artworkScale);
-  if (artwork) {
-    object(
-      `<< /Type /XObject /Subtype /Image /Width ${artwork.width} /Height ${artwork.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${artwork.jpeg.byteLength} >>`,
-      artwork.jpeg,
-    );
-  }
+  const fitted = artwork && (numbering
+    ? fitArtwork(sheet.cellWidth, sheet.cellHeight, artwork.width, artwork.height, artworkScale)
+    : { x: 0, y: 0, width: sheet.cellWidth, height: sheet.cellHeight });
+  const imageId = artwork && object(
+    `<< /Type /XObject /Subtype /Image /Width ${artwork.width} /Height ${artwork.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${artwork.jpeg.byteLength} >>`,
+    artwork.jpeg,
+  );
 
-  const resources = artwork ? "/XObject << /Artwork 4 0 R >>" : "";
+  const fontResource = fontId ? `/Font << /F1 ${fontId} 0 R >>` : "";
+  const imageResource = imageId ? `/XObject << /Artwork ${imageId} 0 R >>` : "";
   for (let index = 0; index < sheetCount; index++) {
-    const stream = sheetSerialIndices(index, serials.length, sheet.cells.length, order).map((item, cellIndex) => {
-      const serial = serials[item];
-      if (/[^\x20-\x7e]/.test(serial)) throw new Error("Use printable ASCII serials.");
-      const text = serial.replace(/[()\\]/g, "\\$&");
+    const stream = sheetSerialIndices(index, count, sheet.cells.length, numbering?.order ?? "sheet").map((item, cellIndex) => {
       const cell = sheet.cells[cellIndex];
       const background = fitted
         ? `q ${point(fitted.width)} 0 0 ${point(fitted.height)} ${point(cell.x + fitted.x)} ${point(sheet.height - cell.y - fitted.y - fitted.height)} cm /Artwork Do Q\n`
         : "";
+      if (!numbering) return background;
+      const serial = numbering.serials[item];
+      if (/[^\x20-\x7e]/.test(serial)) throw new Error("Use printable ASCII serials.");
+      const text = serial.replace(/[()\\]/g, "\\$&");
+      const { placement } = numbering;
       return `${background}BT /F1 ${point(placement.fontSize)} Tf ${point(cell.x + placement.x)} ${point(sheet.height - cell.y - placement.baseline)} Td (${text}) Tj ET`;
     }).join("\n");
     object(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${point(sheet.width)} ${point(sheet.height)}] /Resources << /Font << /F1 3 0 R >> ${resources} >> /Contents ${firstPage + index * 2 + 1} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${point(sheet.width)} ${point(sheet.height)}] /Resources << ${fontResource} ${imageResource} >> /Contents ${firstPage + index * 2 + 1} 0 R >>`,
     );
     object(`<< /Length ${stream.length} >>`, stream);
   }

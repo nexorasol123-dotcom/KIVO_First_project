@@ -2,7 +2,7 @@
 
 **Design once. Print thousands.** · Nextora Sol
 
-Offline-first printing desktop app with a local SQLite dashboard and a Numbering Studio. The dashboard includes order search and details, date/status filters, CSV export, revenue and inquiries.
+Offline-first printing desktop app with a local SQLite dashboard, Numbering Studio and Label Studio. The dashboard includes order search and details, date/status filters, CSV export, revenue and inquiries.
 
 ## Run
 
@@ -49,6 +49,12 @@ Choose a **Numbering order** before downloading the PDF.
 
 - **Sheet by sheet** fills each row left to right before going to the next sheet.
 - **Cut & stack** continues numbering in the same position on each successive sheet. For 400 items on 100 four-up sheets, the top-left pile contains 1–100, the top-right pile 101–200, the bottom-left pile 201–300, and the bottom-right pile 301–400. Keep sheets in PDF order through cutting, then collect the piles left to right, starting at the top row. Unused positions stay blank.
+
+## Label Studio
+
+Open **Label Studio** from the sidebar or dashboard. Upload PNG or JPEG artwork, enter the label title and details, or use both. Adjust the text position, size and colors, and set the artwork scale. Enter the exact label dimensions in millimeters, then set the paper size, rows, columns, margin, gap and total labels.
+
+The sheet preview repeats the same design and shows the partial final sheet. **Download PDF** produces a print sheet with the label design rasterized at 300 DPI. The draft stays in memory while the app is open.
 
 ## Three-person Git workflow
 

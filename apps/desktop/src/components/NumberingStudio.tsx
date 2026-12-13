@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ArrowDownToLine, ChevronLeft, ChevronRight, ImagePlus, X } from "lucide-react";
 import { Button } from "./ui";
+import { downloadPdf, jpegArtwork, readPrintArtwork } from "../print-artwork";
 import {
   fitArtwork,
   formatSerial,
@@ -12,8 +13,8 @@ import {
   sheetSerialIndices,
   type Artwork,
   type NumberingOrder,
-} from "../numbering";
-import "./numbering-studio.css";
+} from "../print-sheet";
+import "./print-studio.css";
 
 const initialFields = {
   start: "1",
@@ -39,35 +40,7 @@ const optionalPoints = (input: string) => input.trim() ? readNumber(input) * poi
 const validInteger = (value: number, min: number, max: number) =>
   Number.isSafeInteger(value) && value >= min && value <= max;
 
-type LoadedArtwork = Artwork & { name: string; canvas: HTMLCanvasElement };
-
-async function loadArtwork(file: File): Promise<LoadedArtwork> {
-  if (!/\.(?:png|jpe?g)$/i.test(file.name) || !["", "image/png", "image/jpeg"].includes(file.type)) {
-    throw new Error("Choose a PNG or JPEG file.");
-  }
-  if (file.size > 20 * 1024 * 1024) throw new Error("Choose an image smaller than 20 MB.");
-  const image = await createImageBitmap(file);
-  try {
-    const scale = Math.min(1, 3600 / Math.max(image.width, image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Could not prepare the artwork.");
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const jpeg = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((result) => {
-        if (result) resolve(result);
-        else reject(new Error("Could not prepare the artwork."));
-      }, "image/jpeg", 0.96);
-    });
-    return { name: file.name, canvas, width: canvas.width, height: canvas.height, jpeg: await jpeg.arrayBuffer() };
-  } finally {
-    image.close();
-  }
-}
+type LoadedArtwork = Artwork & Awaited<ReturnType<typeof readPrintArtwork>>;
 
 export default function NumberingStudio() {
   const [fields, setFields] = useState(initialFields);
@@ -181,7 +154,8 @@ export default function NumberingStudio() {
     setUploadError("");
     setExported(false);
     try {
-      setArtwork(await loadArtwork(file));
+      const source = await readPrintArtwork(file);
+      setArtwork({ ...source, ...await jpegArtwork(source.canvas) });
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Could not open the artwork.");
     } finally {
@@ -210,12 +184,7 @@ export default function NumberingStudio() {
     if (error || loading || !sheet) return;
     const serials = Array.from({ length: count }, (_, index) => formatSerial(start + index * step, digits, prefix, suffix));
     const pdf = numberedPdf(sheet, { x, baseline, fontSize }, serials, { artwork, artworkScale: scale, order });
-    const url = URL.createObjectURL(pdf);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `numbering-${start}-${last}.pdf`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadPdf(pdf, `numbering-${start}-${last}.pdf`);
     setExported(true);
   }
 
@@ -242,21 +211,21 @@ export default function NumberingStudio() {
   );
 
   return (
-    <div className="numbering-studio">
+    <div className="print-studio">
       <div className="page-heading">
         <div>
           <h1>Numbering Studio<span className="heading-dot">.</span></h1>
           <p>Create sequentially numbered bills, receipts and forms.</p>
         </div>
-        <Button className="numbering-download" onClick={download} disabled={!!error || loading}>
+        <Button className="print-studio-download" onClick={download} disabled={!!error || loading}>
           <ArrowDownToLine size={16} /> Download PDF
         </Button>
       </div>
-      <div className="numbering-layout">
-        <div className="numbering-settings">
-          <section className="card numbering-card" aria-labelledby="numbering-series">
+      <div className="print-studio-layout">
+        <div className="print-studio-settings">
+          <section className="card print-studio-card" aria-labelledby="numbering-series">
             <h2 id="numbering-series">Number sequence</h2>
-            <div className="numbering-fields">
+            <div className="print-studio-fields">
               {numericField("start", "Start number", 0, Number.MAX_SAFE_INTEGER)}
               {numericField("count", "Total items", 1, maxSerials)}
               {numericField("step", "Increment", 1, Number.MAX_SAFE_INTEGER)}
@@ -269,7 +238,7 @@ export default function NumberingStudio() {
                 Suffix
                 <input value={suffix} onChange={(event) => setField("suffix", event.target.value)} maxLength={30} />
               </label>
-              <label className="numbering-field-wide">
+              <label className="print-studio-field-wide">
                 Numbering order
                 <select value={order} aria-describedby="numbering-order-help" onChange={(event) => {
                   setOrder(event.target.value as NumberingOrder);
@@ -280,18 +249,18 @@ export default function NumberingStudio() {
                 </select>
               </label>
             </div>
-            <p id="numbering-order-help" className="numbering-help">
+            <p id="numbering-order-help" className="print-studio-help">
               {order === "cut-stack"
                 ? "Numbers continue in the same position across sheets. After cutting the stack, collect piles left to right, starting with the top row."
                 : "Numbers run left to right across each row before continuing onto the next sheet."}
             </p>
             {seriesValid && affixesValid && (
-              <div className="numbering-range"><span>First <b>{firstSerial}</b></span><span>Last <b>{lastSerial}</b></span></div>
+              <div className="print-studio-range"><span>First <b>{firstSerial}</b></span><span>Last <b>{lastSerial}</b></span></div>
             )}
           </section>
-          <section className="card numbering-card" aria-labelledby="numbering-paper">
+          <section className="card print-studio-card" aria-labelledby="numbering-paper">
             <h2 id="numbering-paper">Paper layout</h2>
-            <div className="numbering-fields">
+            <div className="print-studio-fields">
               <label>
                 Paper size
                 <select value={paper} onChange={(event) => {
@@ -311,7 +280,7 @@ export default function NumberingStudio() {
                   <option value="landscape">Landscape</option>
                 </select>
               </label>
-              <label className="numbering-field-wide">
+              <label className="print-studio-field-wide">
                 Items per sheet
                 <select value={presetValue} onChange={(event) => {
                   const [columns, rows] = event.target.value.split("×");
@@ -332,11 +301,11 @@ export default function NumberingStudio() {
               {numericField("itemWidth", "Item width (mm)", 0.1, widthMm, 0.1, "Auto")}
               {numericField("itemHeight", "Item height (mm)", 0.1, heightMm, 0.1, "Auto")}
             </div>
-            <p className="numbering-help">Clear the item dimensions to fit the grid to the sheet.</p>
+            <p className="print-studio-help">Clear the item dimensions to fit the grid to the sheet.</p>
           </section>
-          <section className="card numbering-card" aria-labelledby="numbering-artwork">
+          <section className="card print-studio-card" aria-labelledby="numbering-artwork">
             <h2 id="numbering-artwork">Background artwork</h2>
-            <label className="numbering-upload">
+            <label className="print-studio-upload">
               <ImagePlus size={16} /> {loading ? "Loading artwork…" : artwork ? "Replace artwork" : "Choose PNG or JPEG"}
               <input
                 type="file"
@@ -350,7 +319,7 @@ export default function NumberingStudio() {
             </label>
             {artwork && (
               <>
-                <div className="numbering-file">
+                <div className="print-studio-file">
                   <span>{artwork.name}</span>
                   <button type="button" className="icon-button" aria-label="Remove artwork" disabled={loading} onClick={() => {
                     setArtwork(undefined);
@@ -360,51 +329,51 @@ export default function NumberingStudio() {
                     <X size={16} />
                   </button>
                 </div>
-                <div className="numbering-fields">
+                <div className="print-studio-fields">
                   {numericField("artworkScale", "Artwork scale (%)", 1, 100, 0.1)}
                 </div>
                 {artworkWidthMm !== null && (
-                  <p className="numbering-help">
+                  <p className="print-studio-help">
                     Artwork on paper: {artworkWidthMm.toFixed(2)} × {(artworkWidthMm * artwork.height / artwork.width).toFixed(2)} mm
                   </p>
                 )}
               </>
             )}
-            {uploadError && <p className="numbering-error" role="alert">{uploadError}</p>}
+            {uploadError && <p className="print-studio-error" role="alert">{uploadError}</p>}
           </section>
-          <section className="card numbering-card" aria-labelledby="numbering-placement">
+          <section className="card print-studio-card" aria-labelledby="numbering-placement">
             <h2 id="numbering-placement">Number placement within each item</h2>
-            <div className="numbering-fields">
+            <div className="print-studio-fields">
               {numericField("left", "From left (mm)", 0, (sheet?.cellWidth ?? width) / pointsPerMillimeter, 0.1)}
               {numericField("top", "From top (mm)", 0, (sheet?.cellHeight ?? height) / pointsPerMillimeter, 0.1)}
               {numericField("fontSize", "Font size (pt)", 6, 96)}
             </div>
           </section>
         </div>
-        <section className="card numbering-preview" aria-labelledby="numbering-preview">
-          <div className="numbering-preview-bar">
+        <section className="card print-studio-preview" aria-labelledby="numbering-preview">
+          <div className="print-studio-preview-bar">
             <div>
               <h2 id="numbering-preview">Sheet preview</h2>
               <p>Click inside any item to set the number position for all items.</p>
             </div>
-            <div className="numbering-pages">
+            <div className="print-studio-pages">
               <button type="button" className="icon-button" aria-label="Previous sheet" disabled={currentPage === 0} onClick={() => setPreviewPage(currentPage - 1)}><ChevronLeft size={17} /></button>
               <span>{sheetCount ? `${currentPage + 1} / ${sheetCount}` : "—"}</span>
               <button type="button" className="icon-button" aria-label="Next sheet" disabled={currentPage + 1 >= sheetCount} onClick={() => setPreviewPage(currentPage + 1)}><ChevronRight size={17} /></button>
             </div>
           </div>
-          <div className="numbering-preview-area">
-            <canvas ref={canvasRef} width={Math.round(width * 2)} height={Math.round(height * 2)}
+          <div className="print-studio-preview-area">
+            <canvas className="print-studio-placement-target" ref={canvasRef} width={Math.round(width * 2)} height={Math.round(height * 2)}
               style={{ width: `min(100%, ${width / height * 500}px)` }} onClick={placeSerial}
               role="img" aria-label={firstPreviewSerial ? `Sheet preview with ${previewItems.length} items starting at ${firstPreviewSerial}` : "Blank sheet preview"} />
           </div>
-          <div className="numbering-preview-footer" aria-live="polite">
+          <div className="print-studio-preview-footer" aria-live="polite">
             {sheet && (
               <span>
                 {perSheet} {perSheet === 1 ? "item" : "items"} per sheet · {sheetCount} {sheetCount === 1 ? "sheet" : "sheets"} · {Number((sheet.cellWidth / pointsPerMillimeter).toFixed(2))} × {Number((sheet.cellHeight / pointsPerMillimeter).toFixed(2))} mm per item
               </span>
             )}
-            {error && <span className="numbering-error">{error}</span>}
+            {error && <span className="print-studio-error">{error}</span>}
             {exported && !error && <span>PDF download started.</span>}
           </div>
         </section>
