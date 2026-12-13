@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fitArtwork, formatSerial, labelPdf, numberedPdf, sheetLayout, sheetSerialIndices } from "./print-sheet";
+import { artworkPdf, fitArtwork, formatSerial, labelPdf, numberedPdf, sheetLayout, sheetSerialIndices } from "./print-sheet";
 
 it("pads serials to a minimum width and preserves larger values", () => {
   expect(formatSerial(5, 4, "INV-", "-A")).toBe("INV-0005-A");
@@ -81,4 +81,30 @@ it("exports repeated labels at the configured size with a partial final sheet", 
   const sheets = [...pdf.matchAll(/\nstream\n(q [\s\S]*?)\nendstream/g)];
   expect(sheets.map(([, content]) => content.match(/\/Artwork Do/g)?.length)).toEqual([4, 1]);
   expect(sheets[1][1]).toContain("q 80.000 0 0 100.000 15.000 155.000 cm /Artwork Do Q");
+});
+
+it("writes the selected font, number color and optional rectangle to the PDF", async () => {
+  const sheet = sheetLayout({ width: 200, height: 300, columns: 1, rows: 1, margin: 0, gap: 0 });
+  if (!sheet) throw new Error("Expected a valid sheet layout");
+  const placement = { x: 10, baseline: 30, fontSize: 12 };
+  const styled = await numberedPdf(sheet, placement, ["0015"], {
+    style: { font: "mono", bold: true, color: "#ff0000", border: { color: "#0000ff", width: 2, textWidths: [28.8] } },
+  }).text();
+  expect(styled).toContain("/BaseFont /Courier-Bold");
+  expect(styled).toContain("0.000 0.000 1.000 RG 2.000 w 8.000 265.120 32.800 18.880 re S");
+  expect(styled).toContain("1.000 0.000 0.000 rg\nBT /F1 12.000 Tf 10.000 270.000 Td (0015) Tj");
+
+  const plain = await numberedPdf(sheet, placement, ["0015"]).text();
+  expect(plain).toContain("/BaseFont /Helvetica");
+  expect(plain).not.toContain(" re S");
+});
+
+it("exports the fitted background without serial numbers or borders", async () => {
+  const sheet = sheetLayout({ width: 200, height: 300, columns: 1, rows: 1, margin: 0, gap: 0 });
+  if (!sheet) throw new Error("Expected a valid sheet layout");
+  const artwork = { width: 200, height: 100, jpeg: Uint8Array.from([255, 216, 255, 217]).buffer };
+  const pdf = await artworkPdf(sheet, 2, artwork, 0.5).text();
+  expect(pdf.match(/100\.000 0 0 50\.000 50\.000 125\.000 cm \/Artwork Do/g)).toHaveLength(2);
+  expect(pdf).not.toContain(" Tj");
+  expect(pdf).not.toContain(" re S");
 });

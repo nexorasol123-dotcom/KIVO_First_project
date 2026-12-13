@@ -49,7 +49,7 @@
   font-size: 12px;
 }
 
-.print-studio-fields input,
+.print-studio-fields input:not([type="checkbox"]),
 .print-studio-fields select,
 .print-studio-fields textarea {
   width: 100%;
@@ -60,6 +60,17 @@
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 7px;
+}
+
+.print-studio-fields .print-studio-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.print-studio-toggle input {
+  accent-color: var(--accent);
 }
 
 .print-studio-range {

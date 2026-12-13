@@ -45,6 +45,8 @@ Open **Numbering Studio** from the sidebar or dashboard. Enter the start number,
 
 Upload PNG or JPEG artwork and adjust its scale inside each item. Artwork fits without stretching. Click any item in the sheet preview to place the serial, or enter its offsets in millimeters. The draft stays in memory while the app is open.
 
+Use **Number appearance** to change the font, weight, size and color. Turn on **Border around number** to add a rectangle with its own color and thickness. Turn off **Show serial numbers** to export the artwork by itself.
+
 Choose a **Numbering order** before downloading the PDF.
 
 - **Sheet by sheet** fills each row left to right before going to the next sheet.

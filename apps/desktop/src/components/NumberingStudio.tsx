@@ -3,12 +3,15 @@ import { ArrowDownToLine, ChevronLeft, ChevronRight, ImagePlus, X } from "lucide
 import { Button } from "./ui";
 import { downloadPdf, jpegArtwork, readPrintArtwork } from "../print-artwork";
 import {
+  artworkPdf,
   fitArtwork,
   formatSerial,
   maxSerials,
   numberedPdf,
   pageSizes,
   pointsPerMillimeter,
+  serialBox,
+  serialFonts,
   sheetLayout,
   sheetSerialIndices,
   type Artwork,
@@ -26,6 +29,7 @@ const initialFields = {
   left: "15",
   top: "15",
   fontSize: "18",
+  borderWidth: "1",
   columns: "1",
   rows: "1",
   margin: "5",
@@ -44,6 +48,12 @@ type LoadedArtwork = Artwork & Awaited<ReturnType<typeof readPrintArtwork>>;
 
 export default function NumberingStudio() {
   const [fields, setFields] = useState(initialFields);
+  const [showNumber, setShowNumber] = useState(true);
+  const [font, setFont] = useState<keyof typeof serialFonts>("sans");
+  const [bold, setBold] = useState(false);
+  const [textColor, setTextColor] = useState("#000000");
+  const [showBorder, setShowBorder] = useState(false);
+  const [borderColor, setBorderColor] = useState("#000000");
   const [order, setOrder] = useState<NumberingOrder>("sheet");
   const [paper, setPaper] = useState<keyof typeof pageSizes>("A4");
   const [landscape, setLandscape] = useState(false);
@@ -79,29 +89,40 @@ export default function NumberingStudio() {
     fields.start, fields.count, fields.step, fields.digits, fields.left, fields.top, fields.fontSize,
   ].map(readNumber);
   const last = start + (count - 1) * step;
+  const countValid = validInteger(count, 1, maxSerials);
   const seriesValid = validInteger(start, 0, Number.MAX_SAFE_INTEGER) &&
-    validInteger(count, 1, maxSerials) && validInteger(step, 1, Number.MAX_SAFE_INTEGER) &&
+    countValid && validInteger(step, 1, Number.MAX_SAFE_INTEGER) &&
     validInteger(digits, 1, 16) && Number.isSafeInteger(last);
   const affixesValid = /^[\x20-\x7e]*$/.test(prefix + suffix);
-  const firstSerial = seriesValid ? formatSerial(start, digits, prefix, suffix) : "";
-  const lastSerial = seriesValid ? formatSerial(last, digits, prefix, suffix) : "";
+  const serials = useMemo(() => showNumber && seriesValid && affixesValid
+    ? Array.from({ length: count }, (_, index) => formatSerial(start + index * step, digits, prefix, suffix))
+    : [], [affixesValid, count, digits, prefix, seriesValid, showNumber, start, step, suffix]);
   const perSheet = sheet?.cells.length ?? 0;
-  const sheetCount = seriesValid && perSheet ? Math.ceil(count / perSheet) : 0;
+  const sheetCount = countValid && perSheet ? Math.ceil(count / perSheet) : 0;
   const currentPage = sheetCount ? Math.min(previewPage, sheetCount - 1) : 0;
+  const effectiveOrder = showNumber ? order : "sheet";
   const previewItems = useMemo(
-    () => sheetCount ? sheetSerialIndices(currentPage, count, perSheet, order) : [],
-    [currentPage, count, perSheet, order, sheetCount],
+    () => sheetCount ? sheetSerialIndices(currentPage, count, perSheet, effectiveOrder) : [],
+    [currentPage, count, perSheet, effectiveOrder, sheetCount],
   );
-  const firstPreviewSerial = previewItems.length && affixesValid
-    ? formatSerial(start + previewItems[0] * step, digits, prefix, suffix)
-    : "";
-  const x = left * pointsPerMillimeter;
+  const firstPreviewSerial = serials[previewItems[0]];
   // Top is the upper edge of the nominal text box. Canvas and PDF share the baseline.
-  const baseline = top * pointsPerMillimeter + fontSize;
-  const positionValid = !!sheet && Number.isFinite(left) && left >= 0 && x < sheet.cellWidth &&
-    Number.isFinite(top) && top >= 0 && baseline + fontSize * 0.24 <= sheet.cellHeight &&
-    validInteger(fontSize, 6, 96);
-  const [overflow, setOverflow] = useState(false);
+  const placement = useMemo(() => ({ x: left * pointsPerMillimeter, baseline: top * pointsPerMillimeter + fontSize, fontSize }), [left, top, fontSize]);
+  const canvasFont = `${bold ? "bold" : "normal"} ${fontSize}px ${serialFonts[font].css}`;
+  const fontValid = validInteger(fontSize, 6, 96);
+  const borderWidth = readNumber(fields.borderWidth);
+  const borderValid = !showBorder || (Number.isFinite(borderWidth) && borderWidth >= 0.25 && borderWidth <= 8);
+  const textWidths = useMemo(() => {
+    if (!fontValid || !serials.length) return [];
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return [];
+    context.font = canvasFont;
+    return serials.map((serial) => context.measureText(serial).width);
+  }, [canvasFont, fontValid, serials]);
+  const bounds = serialBox(placement, Math.max(0, ...textWidths), showBorder);
+  const stroke = showBorder ? borderWidth / 2 : 0;
+  const positionValid = !!sheet && bounds.x - stroke >= 0 && bounds.y - stroke >= 0 &&
+    bounds.x + bounds.width + stroke <= sheet.cellWidth && bounds.y + bounds.height + stroke <= sheet.cellHeight;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -110,13 +131,10 @@ export default function NumberingStudio() {
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     context.fillStyle = "#fff";
     context.fillRect(0, 0, width, height);
-    if (!sheet) {
-      setOverflow(false);
-      return;
-    }
+    if (!sheet) return;
     const fitted = artwork && scaleValid && fitArtwork(sheet.cellWidth, sheet.cellHeight, artwork.width, artwork.height, scale);
-    context.font = `${fontSize}px Arial, sans-serif`;
-    context.fillStyle = "#000";
+    context.font = canvasFont;
+    context.fillStyle = textColor;
     context.strokeStyle = "#8e97ad";
     context.lineWidth = 0.65;
     context.setLineDash([3, 3]);
@@ -125,22 +143,34 @@ export default function NumberingStudio() {
         if (fitted && artwork) {
           context.drawImage(artwork.canvas, cell.x + fitted.x, cell.y + fitted.y, fitted.width, fitted.height);
         }
-        if (positionValid && affixesValid) {
-          const serial = formatSerial(start + previewItems[index] * step, digits, prefix, suffix);
-          context.fillText(serial, cell.x + x, cell.y + baseline);
+        const item = previewItems[index];
+        if (fontValid && borderValid && positionValid && serials[item]) {
+          if (showBorder) {
+            const box = serialBox(placement, textWidths[item], true);
+            context.save();
+            context.strokeStyle = borderColor;
+            context.lineWidth = borderWidth;
+            context.setLineDash([]);
+            context.strokeRect(cell.x + box.x, cell.y + box.y, box.width, box.height);
+            context.restore();
+          }
+          context.fillText(serials[item], cell.x + placement.x, cell.y + placement.baseline);
         }
       }
       context.strokeRect(cell.x, cell.y, sheet.cellWidth, sheet.cellHeight);
     });
-    setOverflow(positionValid && affixesValid && x + context.measureText(lastSerial).width > sheet.cellWidth);
-  }, [artwork, affixesValid, baseline, digits, fontSize, height, lastSerial, positionValid, prefix, previewItems, scale, scaleValid, sheet, start, step, suffix, width, x]);
+  }, [artwork, borderColor, borderValid, borderWidth, canvasFont, fontValid, height, placement, positionValid, previewItems, scale, scaleValid, serials, sheet, showBorder, textColor, textWidths, width]);
 
-  const error = !seriesValid ? `Enter a valid start, step, digit width and a quantity of 1–${maxSerials}.`
-    : !affixesValid ? "Use printable English letters, numbers or symbols in the prefix and suffix."
+  const error = !countValid ? `Enter a quantity of 1–${maxSerials}.`
+    : showNumber && !seriesValid ? "Enter a valid start number, increment and digit width."
+    : showNumber && !affixesValid ? "Use printable English letters, numbers or symbols in the prefix and suffix."
     : !sheet ? "Use 1–10 rows and columns, and reduce the item size, margin or gap until the grid fits on the sheet."
     : !scaleValid ? "Enter an artwork scale of 1–100%."
-    : !positionValid ? "Set the number position within an item and use a font size of 6–96 pt."
-    : overflow ? "The serial extends past the item's right edge. Move it left or reduce the font size."
+    : !showNumber && !artwork ? "Add artwork or enable serial numbers to download a PDF."
+    : showNumber && !fontValid ? "Use a font size of 6–96 pt."
+    : showNumber && !borderValid ? "Use a border thickness of 0.25–8 pt."
+    : showNumber && !textWidths.length ? "The serial preview could not be prepared."
+    : showNumber && !positionValid ? "Move the number inside the item or reduce its font size or border thickness."
     : "";
 
   function setField(name: keyof typeof initialFields, value: string) {
@@ -164,7 +194,7 @@ export default function NumberingStudio() {
   }
 
   function placeSerial(event: MouseEvent<HTMLCanvasElement>) {
-    if (!sheet) return;
+    if (!sheet || !showNumber) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const sheetX = (event.clientX - bounds.left) / bounds.width * width;
     const sheetY = (event.clientY - bounds.top) / bounds.height * height;
@@ -182,9 +212,13 @@ export default function NumberingStudio() {
 
   function download() {
     if (error || loading || !sheet) return;
-    const serials = Array.from({ length: count }, (_, index) => formatSerial(start + index * step, digits, prefix, suffix));
-    const pdf = numberedPdf(sheet, { x, baseline, fontSize }, serials, { artwork, artworkScale: scale, order });
-    downloadPdf(pdf, `numbering-${start}-${last}.pdf`);
+    if (showNumber) {
+      const border = showBorder ? { color: borderColor, width: borderWidth, textWidths } : undefined;
+      const pdf = numberedPdf(sheet, placement, serials, { artwork, artworkScale: scale, order, style: { font, bold, color: textColor, border } });
+      downloadPdf(pdf, `numbering-${start}-${last}.pdf`);
+    } else if (artwork) {
+      downloadPdf(artworkPdf(sheet, count, artwork, scale), "numbering-artwork.pdf");
+    }
     setExported(true);
   }
 
@@ -226,38 +260,105 @@ export default function NumberingStudio() {
           <section className="card print-studio-card" aria-labelledby="numbering-series">
             <h2 id="numbering-series">Number sequence</h2>
             <div className="print-studio-fields">
-              {numericField("start", "Start number", 0, Number.MAX_SAFE_INTEGER)}
-              {numericField("count", "Total items", 1, maxSerials)}
-              {numericField("step", "Increment", 1, Number.MAX_SAFE_INTEGER)}
-              {numericField("digits", "Minimum digits", 1, 16)}
-              <label>
-                Prefix
-                <input value={prefix} onChange={(event) => setField("prefix", event.target.value)} maxLength={30} placeholder="INV-" />
-              </label>
-              <label>
-                Suffix
-                <input value={suffix} onChange={(event) => setField("suffix", event.target.value)} maxLength={30} />
-              </label>
-              <label className="print-studio-field-wide">
-                Numbering order
-                <select value={order} aria-describedby="numbering-order-help" onChange={(event) => {
-                  setOrder(event.target.value as NumberingOrder);
+              <label className="print-studio-toggle print-studio-field-wide">
+                <input type="checkbox" checked={showNumber} onChange={(event) => {
+                  setShowNumber(event.target.checked);
                   setExported(false);
-                }}>
-                  <option value="sheet">Sheet by sheet</option>
-                  <option value="cut-stack">Cut &amp; stack</option>
-                </select>
+                }} />
+                Show serial numbers
               </label>
+              {numericField("count", "Total items", 1, maxSerials)}
+              {showNumber && (
+                <>
+                  {numericField("start", "Start number", 0, Number.MAX_SAFE_INTEGER)}
+                  {numericField("step", "Increment", 1, Number.MAX_SAFE_INTEGER)}
+                  {numericField("digits", "Minimum digits", 1, 16)}
+                  <label>
+                    Prefix
+                    <input value={prefix} onChange={(event) => setField("prefix", event.target.value)} maxLength={30} placeholder="INV-" />
+                  </label>
+                  <label>
+                    Suffix
+                    <input value={suffix} onChange={(event) => setField("suffix", event.target.value)} maxLength={30} />
+                  </label>
+                  <label className="print-studio-field-wide">
+                    Numbering order
+                    <select value={order} aria-describedby="numbering-order-help" onChange={(event) => {
+                      setOrder(event.target.value as NumberingOrder);
+                      setExported(false);
+                    }}>
+                      <option value="sheet">Sheet by sheet</option>
+                      <option value="cut-stack">Cut &amp; stack</option>
+                    </select>
+                  </label>
+                </>
+              )}
             </div>
-            <p id="numbering-order-help" className="print-studio-help">
-              {order === "cut-stack"
-                ? "Numbers continue in the same position across sheets. After cutting the stack, collect piles left to right, starting with the top row."
-                : "Numbers run left to right across each row before continuing onto the next sheet."}
-            </p>
-            {seriesValid && affixesValid && (
-              <div className="print-studio-range"><span>First <b>{firstSerial}</b></span><span>Last <b>{lastSerial}</b></span></div>
+            {showNumber && (
+              <p id="numbering-order-help" className="print-studio-help">
+                {order === "cut-stack"
+                  ? "Numbers continue in the same position across sheets. After cutting the stack, collect piles left to right, starting with the top row."
+                  : "Numbers run left to right across each row before continuing onto the next sheet."}
+              </p>
+            )}
+            {serials.length > 0 && (
+              <div className="print-studio-range"><span>First <b>{serials[0]}</b></span><span>Last <b>{serials.at(-1)}</b></span></div>
             )}
           </section>
+          {showNumber && (
+            <section className="card print-studio-card" aria-labelledby="numbering-placement">
+              <h2 id="numbering-placement">Number appearance</h2>
+              <div className="print-studio-fields">
+                <label>
+                  Font family
+                  <select value={font} onChange={(event) => {
+                    setFont(event.target.value as keyof typeof serialFonts);
+                    setExported(false);
+                  }}>
+                    {Object.entries(serialFonts).map(([value, option]) => <option key={value} value={value}>{option.label}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Font weight
+                  <select value={bold ? "bold" : "regular"} onChange={(event) => {
+                    setBold(event.target.value === "bold");
+                    setExported(false);
+                  }}>
+                    <option value="regular">Regular</option><option value="bold">Bold</option>
+                  </select>
+                </label>
+                {numericField("fontSize", "Font size (pt)", 6, 96)}
+                <label>
+                  Number color
+                  <input type="color" value={textColor} onChange={(event) => {
+                    setTextColor(event.target.value);
+                    setExported(false);
+                  }} />
+                </label>
+                {numericField("left", "From left (mm)", 0, (sheet?.cellWidth ?? width) / pointsPerMillimeter, 0.1)}
+                {numericField("top", "From top (mm)", 0, (sheet?.cellHeight ?? height) / pointsPerMillimeter, 0.1)}
+                <label className="print-studio-toggle print-studio-field-wide">
+                  <input type="checkbox" checked={showBorder} onChange={(event) => {
+                    setShowBorder(event.target.checked);
+                    setExported(false);
+                  }} />
+                  Border around number
+                </label>
+                {showBorder && (
+                  <>
+                    <label>
+                      Border color
+                      <input type="color" value={borderColor} onChange={(event) => {
+                        setBorderColor(event.target.value);
+                        setExported(false);
+                      }} />
+                    </label>
+                    {numericField("borderWidth", "Border thickness (pt)", 0.25, 8, 0.25)}
+                  </>
+                )}
+              </div>
+            </section>
+          )}
           <section className="card print-studio-card" aria-labelledby="numbering-paper">
             <h2 id="numbering-paper">Paper layout</h2>
             <div className="print-studio-fields">
@@ -341,20 +442,12 @@ export default function NumberingStudio() {
             )}
             {uploadError && <p className="print-studio-error" role="alert">{uploadError}</p>}
           </section>
-          <section className="card print-studio-card" aria-labelledby="numbering-placement">
-            <h2 id="numbering-placement">Number placement within each item</h2>
-            <div className="print-studio-fields">
-              {numericField("left", "From left (mm)", 0, (sheet?.cellWidth ?? width) / pointsPerMillimeter, 0.1)}
-              {numericField("top", "From top (mm)", 0, (sheet?.cellHeight ?? height) / pointsPerMillimeter, 0.1)}
-              {numericField("fontSize", "Font size (pt)", 6, 96)}
-            </div>
-          </section>
         </div>
         <section className="card print-studio-preview" aria-labelledby="numbering-preview">
           <div className="print-studio-preview-bar">
             <div>
               <h2 id="numbering-preview">Sheet preview</h2>
-              <p>Click inside any item to set the number position for all items.</p>
+              {showNumber && <p>Click inside any item to set the number position for all items.</p>}
             </div>
             <div className="print-studio-pages">
               <button type="button" className="icon-button" aria-label="Previous sheet" disabled={currentPage === 0} onClick={() => setPreviewPage(currentPage - 1)}><ChevronLeft size={17} /></button>
@@ -363,9 +456,11 @@ export default function NumberingStudio() {
             </div>
           </div>
           <div className="print-studio-preview-area">
-            <canvas className="print-studio-placement-target" ref={canvasRef} width={Math.round(width * 2)} height={Math.round(height * 2)}
+            <canvas className={showNumber ? "print-studio-placement-target" : undefined} ref={canvasRef} width={Math.round(width * 2)} height={Math.round(height * 2)}
               style={{ width: `min(100%, ${width / height * 500}px)` }} onClick={placeSerial}
-              role="img" aria-label={firstPreviewSerial ? `Sheet preview with ${previewItems.length} items starting at ${firstPreviewSerial}` : "Blank sheet preview"} />
+              role="img" aria-label={firstPreviewSerial
+                ? `Sheet preview with ${previewItems.length} items starting at ${firstPreviewSerial}`
+                : artwork && previewItems.length ? `Sheet preview with ${previewItems.length} artwork copies` : "Blank sheet preview"} />
           </div>
           <div className="print-studio-preview-footer" aria-live="polite">
             {sheet && (

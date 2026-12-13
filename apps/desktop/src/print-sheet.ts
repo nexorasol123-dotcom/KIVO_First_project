@@ -8,6 +8,12 @@ export const maxSerials = 1000;
 export const pointsPerMillimeter = 72 / 25.4;
 export type NumberingOrder = "sheet" | "cut-stack";
 
+export const serialFonts = {
+  sans: { label: "Arial", css: "Arial, sans-serif", regular: "Helvetica", bold: "Helvetica-Bold" },
+  serif: { label: "Times New Roman", css: '"Times New Roman", serif', regular: "Times-Roman", bold: "Times-Bold" },
+  mono: { label: "Courier New", css: '"Courier New", monospace', regular: "Courier", bold: "Courier-Bold" },
+} as const;
+
 export function sheetSerialIndices(
   sheetIndex: number,
   itemCount: number,
@@ -104,9 +110,31 @@ type SerialPlacement = {
   fontSize: number;
 };
 
+type SerialBorder = { color: string; width: number; textWidths: number[] };
+
+type NumberStyle = {
+  font: keyof typeof serialFonts;
+  bold: boolean;
+  color: string;
+  border?: SerialBorder;
+};
+
+const defaultNumberStyle: NumberStyle = { font: "sans", bold: false, color: "#000000" };
+
+export function serialBox({ x, baseline, fontSize }: SerialPlacement, textWidth: number, bordered: boolean) {
+  const padding = bordered ? Math.max(2, fontSize * 0.15) : 0;
+  return {
+    x: x - padding,
+    y: baseline - fontSize - padding,
+    width: textWidth + 2 * padding,
+    height: fontSize * 1.24 + 2 * padding,
+  };
+}
+
 type SheetPdfOptions = {
   artwork?: Artwork;
   artworkScale?: number;
+  fillCell?: boolean;
 };
 
 // Coordinates are in points from the top-left corner of the sheet or its item.
@@ -114,20 +142,24 @@ export function numberedPdf(
   sheet: SheetLayout,
   placement: SerialPlacement,
   serials: string[],
-  { artwork, artworkScale, order = "sheet" }: SheetPdfOptions & { order?: NumberingOrder } = {},
+  { artwork, artworkScale, order = "sheet", style = defaultNumberStyle }: SheetPdfOptions & { order?: NumberingOrder; style?: NumberStyle } = {},
 ) {
-  return sheetPdf(sheet, serials.length, { artwork, artworkScale }, { placement, serials, order });
+  return sheetPdf(sheet, serials.length, { artwork, artworkScale }, { placement, serials, order, style });
 }
 
 export function labelPdf(sheet: SheetLayout, count: number, artwork: Artwork) {
-  return sheetPdf(sheet, count, { artwork });
+  return sheetPdf(sheet, count, { artwork, fillCell: true });
+}
+
+export function artworkPdf(sheet: SheetLayout, count: number, artwork: Artwork, artworkScale: number) {
+  return sheetPdf(sheet, count, { artwork, artworkScale });
 }
 
 function sheetPdf(
   sheet: SheetLayout,
   count: number,
-  { artwork, artworkScale = 1 }: SheetPdfOptions,
-  numbering?: { placement: SerialPlacement; serials: string[]; order: NumberingOrder },
+  { artwork, artworkScale = 1, fillCell = false }: SheetPdfOptions,
+  numbering?: { placement: SerialPlacement; serials: string[]; order: NumberingOrder; style: NumberStyle },
 ) {
   const chunks: (string | ArrayBuffer)[] = [];
   const offsets = [0];
@@ -153,14 +185,16 @@ function sheetPdf(
   const sheetCount = Math.ceil(count / sheet.cells.length);
   const pageRefs = Array.from({ length: sheetCount }, (_, i) => `${firstPage + i * 2} 0 R`);
   const point = (value: number) => value.toFixed(3);
+  const rgb = (hex: string) => [1, 3, 5].map((offset) => point(Number.parseInt(hex.slice(offset, offset + 2), 16) / 255)).join(" ");
   write("%PDF-1.4\n");
   object("<< /Type /Catalog /Pages 2 0 R >>");
   object(`<< /Type /Pages /Kids [${pageRefs.join(" ")}] /Count ${sheetCount} >>`);
-  const fontId = numbering && object("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const font = numbering && serialFonts[numbering.style.font][numbering.style.bold ? "bold" : "regular"];
+  const fontId = font && object(`<< /Type /Font /Subtype /Type1 /BaseFont /${font} >>`);
 
-  const fitted = artwork && (numbering
-    ? fitArtwork(sheet.cellWidth, sheet.cellHeight, artwork.width, artwork.height, artworkScale)
-    : { x: 0, y: 0, width: sheet.cellWidth, height: sheet.cellHeight });
+  const fitted = artwork && (fillCell
+    ? { x: 0, y: 0, width: sheet.cellWidth, height: sheet.cellHeight }
+    : fitArtwork(sheet.cellWidth, sheet.cellHeight, artwork.width, artwork.height, artworkScale));
   const imageId = artwork && object(
     `<< /Type /XObject /Subtype /Image /Width ${artwork.width} /Height ${artwork.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${artwork.jpeg.byteLength} >>`,
     artwork.jpeg,
@@ -178,8 +212,14 @@ function sheetPdf(
       const serial = numbering.serials[item];
       if (/[^\x20-\x7e]/.test(serial)) throw new Error("Use printable ASCII serials.");
       const text = serial.replace(/[()\\]/g, "\\$&");
-      const { placement } = numbering;
-      return `${background}BT /F1 ${point(placement.fontSize)} Tf ${point(cell.x + placement.x)} ${point(sheet.height - cell.y - placement.baseline)} Td (${text}) Tj ET`;
+      const { placement, style } = numbering;
+      let outline = "";
+      if (style.border) {
+        const box = serialBox(placement, style.border.textWidths[item], true);
+        const bottom = sheet.height - cell.y - box.y - box.height;
+        outline = `q ${rgb(style.border.color)} RG ${point(style.border.width)} w ${point(cell.x + box.x)} ${point(bottom)} ${point(box.width)} ${point(box.height)} re S Q\n`;
+      }
+      return `${background}${outline}${rgb(style.color)} rg\nBT /F1 ${point(placement.fontSize)} Tf ${point(cell.x + placement.x)} ${point(sheet.height - cell.y - placement.baseline)} Td (${text}) Tj ET`;
     }).join("\n");
     object(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${point(sheet.width)} ${point(sheet.height)}] /Resources << ${fontResource} ${imageResource} >> /Contents ${firstPage + index * 2 + 1} 0 R >>`,
