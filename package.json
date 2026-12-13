@@ -1,0 +1,20 @@
+{
+  "name": "printflow-ai",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @printflow/desktop",
+    "desktop": "npm run desktop -w @printflow/desktop",
+    "check": "npm run check -w @printflow/desktop",
+    "test": "npm run test -w @printflow/desktop",
+    "build": "npm run build -w @printflow/desktop",
+    "test:browser": "node scripts/smoke.mjs",
+    "test:desktop": "node scripts/smoke-electron.mjs"
+  }
+}
