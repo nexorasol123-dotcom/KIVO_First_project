@@ -1,13 +1,4 @@
-export function removeWhitePaper(pixels: Uint8ClampedArray) {
-  for (let i = 0; i < pixels.length; i += 4) {
-    const low = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
-    const high = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
-    if (low > 210 && high - low < 40) {
-      const t = Math.min(1, (low - 210) / 35);
-      pixels[i + 3] = Math.round(pixels[i + 3] * (1 - t * t * (3 - 2 * t)));
-    }
-  }
-}
+import { extractSignature } from "./signatureExtraction";
 export async function readSignature(
   file: File,
   removeBackground: boolean,
@@ -26,8 +17,8 @@ export async function readSignature(
       throw new Error("Signature resolution must be under 20 megapixels.");
     const ratio = Math.min(
       1,
-      1200 / image.naturalWidth,
-      400 / image.naturalHeight,
+      1600 / image.naturalWidth,
+      1600 / image.naturalHeight,
     );
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
@@ -35,12 +26,33 @@ export async function readSignature(
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Could not prepare this signature.");
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    if (file.type === "image/jpeg" && removeBackground) {
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-      removeWhitePaper(pixels.data);
-      context.putImageData(pixels, 0, 0);
-    }
-    const png = canvas.toDataURL("image/png");
+    const cropped = extractSignature(
+      context.getImageData(0, 0, canvas.width, canvas.height).data,
+      canvas.width,
+      canvas.height,
+      removeBackground,
+    );
+    canvas.width = cropped.width;
+    canvas.height = cropped.height;
+    context.putImageData(
+      new ImageData(
+        new Uint8ClampedArray(cropped.pixels),
+        cropped.width,
+        cropped.height,
+      ),
+      0,
+      0,
+    );
+    const output = document.createElement("canvas");
+    const outputRatio = Math.min(1, 1200 / cropped.width, 400 / cropped.height);
+    output.width = Math.max(1, Math.round(cropped.width * outputRatio));
+    output.height = Math.max(1, Math.round(cropped.height * outputRatio));
+    const outputContext = output.getContext("2d");
+    if (!outputContext) throw new Error("Could not prepare this signature.");
+    outputContext.drawImage(canvas, 0, 0, output.width, output.height);
+    const png = output.toDataURL("image/png");
+    output.width = 0;
+    output.height = 0;
     canvas.width = 0;
     canvas.height = 0;
     if (png.length > 2_800_000)

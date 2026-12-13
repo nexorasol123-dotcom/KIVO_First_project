@@ -19,6 +19,7 @@
     "test:certificates": "node scripts/smoke-certificates.mjs",
     "test:sinhala": "node scripts/smoke-sinhala-certificates.mjs",
     "test:editing": "node scripts/smoke-certificate-editing.mjs",
-    "test:designs": "node scripts/smoke-design-elements.mjs"
+    "test:designs": "node scripts/smoke-design-elements.mjs",
+    "test:signature-photo": "node scripts/smoke-signature-photo.mjs"
   }
 }

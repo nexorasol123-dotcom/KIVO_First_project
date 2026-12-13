@@ -14,4 +14,6 @@ Direct editing uses stable element IDs and validated document layout overrides. 
 
 Decorative components now apply the same layout engine internally, exposing independently editable panels/ribbons/seals/frames/ornaments/lines. Rotation and visibility are stored alongside finite position/scale values. Preview discovers present element IDs from rendered SVGs, so selectors do not offer absent design parts. Sinhala rendering uses updated local font assets, full matching measurement/fallback chains, preserved Unicode joiners and per-text zero tracking. Five additional Sinhala-first template definitions bring the library to 18.
 
+Signature photographs now use a pure local pixel-processing module for adaptive paper/shadow removal and connected handwriting selection. Cropping occurs before final image downscaling. The existing PNG fields remain the persistence/export contract, so no database/document migration or new dependency is needed. Transparent PNGs retain alpha; failed extraction leaves the previous signature intact.
+
 Future teammates can add modules under apps and packages without changing the dashboard contract. No Express server, authentication, native printing engine or customer portal is included in this delivery. See certificate-studio.md for the certificate data contract and limits.

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { constrainDelta, pointRatio, validLayout } from "./layout";
-import { removeWhitePaper } from "./signatures";
 import { initialFields, templates, validFields } from "./model";
 describe("certificate editing data", () => {
   it("validates finite bounded coordinates, sizes and supported element IDs", () => {
@@ -60,20 +59,5 @@ describe("certificate editing data", () => {
         },
       }),
     ).toBe(true);
-  });
-});
-describe("signature paper transparency", () => {
-  it("removes white paper while retaining black/blue ink and existing transparent pixels", () => {
-    const pixels = new Uint8ClampedArray([
-      255, 255, 255, 255, 0, 0, 0, 255, 20, 45, 180, 255, 0, 0, 0, 0, 230, 230,
-      230, 255,
-    ]);
-    removeWhitePaper(pixels);
-    expect(pixels[3]).toBe(0);
-    expect(pixels[7]).toBe(255);
-    expect(pixels[11]).toBe(255);
-    expect(pixels[15]).toBe(0);
-    expect(pixels[19]).toBeGreaterThan(0);
-    expect(pixels[19]).toBeLessThan(255);
   });
 });

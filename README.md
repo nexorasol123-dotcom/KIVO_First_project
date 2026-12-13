@@ -24,7 +24,9 @@ Click certificate text or an image in the live preview, or select it from **Elem
 
 Ribbons, seals, panels, frames, corner ornaments and divider/underline lines are individually editable too. Select a design part, drag to move, use its corner handles or **Size (%)** to resize, and adjust **Rotation** or **Show element** as needed. Decorative parts can cross the page edge for bleed; the selection UI stays clipped to the paper. The Element selector lists only parts present in the current design, including hidden parts that can be restored. All changes persist and appear in the PDF.
 
-In **Design / සැලසුම**, use **Logo size** and upload primary/secondary signature images. PNG transparency is preserved. JPG signatures are converted locally into PNG, with an optional **Remove white paper from JPG uploads** setting applied during upload. Signature images are normalized to a maximum 1200 × 400 bounding box; files are limited to 2 MB / 20 megapixels. Move signature images directly on the canvas and resize them from their controls. Layout adjustments, font sizes and PNG signatures persist in saved designs and apply to individual/bulk PDF exports. Manually enlarged or moved elements can overlap; review the live preview before printing.
+In **Design / සැලසුම**, use **Logo size** and upload primary/secondary signature images. **Extract signature — remove paper and shadows** is enabled by default for PNG/JPG paper photos. It isolates dark/colored handwriting, removes uneven gray/warm paper and gradual shadows, excludes distant specks and automatically crops empty margins. Already-transparent PNG signatures retain their ink/alpha and have transparent margins trimmed. **Download PNG** saves the processed result separately. Turn extraction off before uploading to retain an image background. Existing saved images are not modified automatically.
+
+Signature photos are processed at up to 1600 pixels per side before cropping, preserving handwriting detail from portrait photos. The final PNG fits within 1200 × 400; uploads are limited to 2 MB / 20 megapixels. Processing stays on this device. If no clear ink is found, the app reports an error and retains the previous signature. Use a sharper/closer paper photo for faint ink or complex backgrounds. Move/resize the extracted signature on the certificate as before; saved layouts and PDF exports include the cleaned PNG. Manually moved elements can overlap, so review the preview before printing.
 
 ## Run
 
@@ -61,6 +63,7 @@ npm run test:certificates
 npm run test:sinhala
 npm run test:editing
 npm run test:designs
+npm run test:signature-photo
 ```
 
 The desktop smoke check uses a hidden window and an isolated temporary database. Screenshots are saved in the ignored artifacts directory.

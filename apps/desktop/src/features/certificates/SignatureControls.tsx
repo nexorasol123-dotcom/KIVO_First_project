@@ -2,6 +2,7 @@ import { ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { CertificateFields } from "./model";
 import type { ElementId, ElementLayout } from "./layout";
+import { downloadFile } from "./export";
 export function SignatureControls({
   fields,
   onImport,
@@ -28,8 +29,8 @@ export function SignatureControls({
       <h3>{si ? "අත්සන් රූප" : "Signature images"}</h3>
       <p>
         {si
-          ? "PNG හෝ JPG අත්සනක් එක් කරන්න. JPG රූපය PNG බවට පරිවර්තනය වේ."
-          : "Add PNG or JPG signatures. JPG files are converted to PNG on this device."}
+          ? "කඩදාසියක අත්සනේ photo එකක් එක් කරන්න. පසුබිම සහ සෙවනැලි ඉවත් කර අත්සන පමණක් PNG ලෙස ගනී."
+          : "Upload a signature photo. Extract the ink, remove paper/shadows and crop empty space into a transparent PNG."}
       </p>
       <label className="signature-paper-option">
         <input
@@ -40,14 +41,14 @@ export function SignatureControls({
         />
         <span>
           {si
-            ? "JPG හි සුදු කඩදාසි පසුබිම ඉවත් කරන්න"
-            : "Remove white paper from JPG uploads"}
+            ? "Photo පසුබිම ඉවත් කර අත්සන පමණක් ගන්න"
+            : "Extract signature — remove paper and shadows"}
         </span>
       </label>
       <small className="signature-paper-hint">
         {si
-          ? "ඊළඟ JPG upload එකට යෙදේ. PNG හි transparency වෙනස් නොවේ."
-          : "Applies to the next JPG upload. Existing PNG transparency stays intact."}
+          ? "ඊළඟ PNG/JPG upload එකට යෙදේ. Transparent PNG රූපවල අත්සන සහ transparency රැකේ."
+          : "Applies to the next PNG/JPG upload. Already-transparent PNG signatures retain their ink and alpha."}
       </small>
       {(["signature", "signature2"] as const).map((key, index) => (
         <div className="signature-slot" key={key}>
@@ -94,39 +95,57 @@ export function SignatureControls({
             />
           </label>
           {fields[key] && (
-            <div className="signature-size-row">
-              <label>
-                {si ? "ප්‍රමාණය" : "Size"}
-                <input
+            <div className="signature-result">
+              <div className="signature-size-row">
+                <label>
+                  {si ? "ප්‍රමාණය" : "Size"}
+                  <input
+                    aria-label={
+                      index === 0
+                        ? "Primary signature size percent"
+                        : "Second signature size percent"
+                    }
+                    type="range"
+                    min="20"
+                    max="300"
+                    step="5"
+                    disabled={disabled}
+                    value={Math.round((fields.layout[key]?.scale || 1) * 100)}
+                    onChange={(e) =>
+                      onEdit(key, { scale: Number(e.target.value) / 100 })
+                    }
+                  />
+                  <span>
+                    {Math.round((fields.layout[key]?.scale || 1) * 100)}%
+                  </span>
+                </label>
+                <button
                   aria-label={
                     index === 0
-                      ? "Primary signature size percent"
-                      : "Second signature size percent"
+                      ? "Remove primary signature"
+                      : "Remove second signature"
                   }
-                  type="range"
-                  min="20"
-                  max="300"
-                  step="5"
                   disabled={disabled}
-                  value={Math.round((fields.layout[key]?.scale || 1) * 100)}
-                  onChange={(e) =>
-                    onEdit(key, { scale: Number(e.target.value) / 100 })
-                  }
-                />
-                <span>
-                  {Math.round((fields.layout[key]?.scale || 1) * 100)}%
-                </span>
-              </label>
+                  onClick={() => onRemove(key)}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
               <button
-                aria-label={
-                  index === 0
-                    ? "Remove primary signature"
-                    : "Remove second signature"
-                }
+                className="signature-download"
                 disabled={disabled}
-                onClick={() => onRemove(key)}
+                onClick={() => {
+                  const bytes = Uint8Array.from(
+                    atob(fields[key].split(",")[1]),
+                    (c) => c.charCodeAt(0),
+                  );
+                  downloadFile(
+                    new Blob([bytes.buffer], { type: "image/png" }),
+                    index === 0 ? "signature.png" : "signature-2.png",
+                  );
+                }}
               >
-                <Trash2 size={13} />
+                {si ? "PNG ලබාගන්න" : "Download PNG"}
               </button>
             </div>
           )}

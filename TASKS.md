@@ -53,3 +53,13 @@
 - [x] Helakuru/Wijesekara Unicode typing guidance and font choices
 - [x] 21 unit/integration tests, browser regressions, font/decoration PDFs and native Electron export
 - [x] Publish the update to the Certificate Studio pull request (`feature/certificate-studio`)
+
+# Signature photo extraction
+
+- [x] Adaptive gray/warm paper and shadow removal for PNG/JPG photos
+- [x] Principal handwriting grouping, speck exclusion and automatic transparent crop
+- [x] Preserve already-transparent PNG ink/alpha and original ink colors
+- [x] Local PNG download, saved-signature and PDF integration
+- [x] Validate with the supplied private phone photo without committing the photo/signature
+- [x] 24 unit/integration tests, real-photo browser test and native Electron extraction/export
+- [x] Complete final handoff and publish feature branch update (`feature/certificate-studio`)

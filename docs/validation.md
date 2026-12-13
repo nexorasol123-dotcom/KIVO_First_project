@@ -50,3 +50,11 @@ Drafts are local browser storage, PDFs use rasterized text, and advanced Fabric 
 - Existing editing, Sinhala, certificate and dashboard browser regression suites passed. The native hidden Electron test also exported a valid Sinhala portrait PDF with local bundled fonts and retained renderer isolation/SQLite access.
 - Generated Abhaya/Sans Sinhala PDFs and an edited Royal Azure PDF were independently rendered with PyMuPDF and visually inspected. Sinhala marks/conjunct spacing, ribbon transforms and removed seal matched the preview. No production printer or external keyboard service was invoked.
 - Updated font license notices are included in built output. The larger on-demand font-data chunk remains separate from the dashboard and is documented as a Vite size advisory.
+
+## Signature phone-photo extraction
+
+- TypeScript/ESLint, build and all 24 unit/integration tests passed. New pixel tests cover blue/black handwriting on uneven gray/warm gradients, distant speck exclusion, automatic cropping, white ink in already-transparent PNGs, blank-paper rejection and the opt-out background path.
+- A browser smoke check used the privately supplied paper photograph through the actual upload UI. It produced a 462 × 291 PNG with approximately 89% fully transparent pixels; over 98% of the visible opaque-ink pixels retained a blue-ink color. The transparent crop was downloaded through the app and visually inspected against the source. The original photo and its signature output are excluded from Git.
+- The same check verified certificate PDF output, already-transparent PNG preservation, opaque shadowed PNG extraction and mobile layout. Existing editing and certificate browser regressions passed.
+- A native hidden Electron check also loaded the private photo, normalized it to a transparent PNG and exported a valid Sinhala portrait PDF inside an isolated temporary directory. Renderer isolation and local SQLite access remained intact. No production printer or external image service was used.
+- The generated PNG and certificate PDF remain in the ignored artifacts directory for local review. The processing code stores source ink pixels and does not synthesize new handwriting.

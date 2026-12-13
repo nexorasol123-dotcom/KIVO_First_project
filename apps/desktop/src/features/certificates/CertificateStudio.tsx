@@ -415,9 +415,11 @@ export default function CertificateStudio({
       update(key, png);
       setSelectedElement(key);
       notify(
-        file.type === "image/jpeg"
-          ? "JPG signature converted to PNG and added."
-          : "PNG signature added with transparency preserved.",
+        removePaper
+          ? "Signature extracted, background removed and empty space cropped."
+          : file.type === "image/jpeg"
+            ? "JPG signature converted to PNG and added."
+            : "PNG signature added with transparency preserved.",
       );
     } catch (error) {
       setIssue(

@@ -51,6 +51,43 @@ try {
     ["අත්සන්කරුගේ නම", "කමල් පෙරේරා"],
   ])
     await page.getByRole("textbox", { name: label, exact: true }).fill(value);
+  await page.getByRole("button", { name: "සැලසුම", exact: true }).click();
+  const signaturePhoto = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 800;
+    c.height = 650;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 800, 200);
+    g.addColorStop(0, "#eeeadd");
+    g.addColorStop(1, "#8b8b80");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 800, 650);
+    ctx.strokeStyle = "#17275e";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(160, 380);
+    ctx.bezierCurveTo(260, 220, 330, 470, 610, 320);
+    ctx.stroke();
+    return c.toDataURL("image/jpeg", 0.95).split(",")[1];
+  });
+  await page
+    .getByLabel("Upload primary signature")
+    .setInputFiles(
+      process.env.PRINTFLOW_SIGNATURE_PHOTO || {
+        name: "signature-photo.jpg",
+        mimeType: "image/jpeg",
+        buffer: Buffer.from(signaturePhoto, "base64"),
+      },
+    );
+  await page.getByAltText("Primary signature image", { exact: true }).waitFor();
+  if (
+    !(
+      await page
+        .getByAltText("Primary signature image", { exact: true })
+        .getAttribute("src")
+    ).startsWith("data:image/png;")
+  )
+    throw new Error("Native photo signature was not normalized to PNG");
   const downloaded = app.evaluate(
     ({ session, app }) =>
       new Promise((resolve, reject) => {
@@ -77,7 +114,7 @@ try {
   )
     throw new Error("Desktop Sinhala PDF has wrong size");
   console.log(
-    "PASS: Electron startup/isolation, SQLite IPC, offline bundled fonts and Sinhala portrait PDF export into the isolated temporary test directory.",
+    "PASS: Electron isolation/SQLite IPC, local photo-to-transparent-PNG extraction, bundled fonts and Sinhala portrait PDF export into the isolated temporary test directory.",
   );
 } finally {
   await app.close();
