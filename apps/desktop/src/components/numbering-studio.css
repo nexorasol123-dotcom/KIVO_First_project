@@ -1,0 +1,171 @@
+.numbering-studio {
+  padding-bottom: 32px;
+}
+
+.numbering-layout {
+  display: grid;
+  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.numbering-settings {
+  display: grid;
+  gap: 16px;
+}
+
+.numbering-card,
+.numbering-preview-bar,
+.numbering-preview-footer {
+  padding: 18px;
+}
+
+.numbering-studio h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.numbering-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.numbering-fields label {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.numbering-fields input,
+.numbering-fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 8px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.numbering-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin-top: 14px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.numbering-range b {
+  margin-left: 3px;
+  font-family: Consolas, monospace;
+}
+
+.numbering-upload {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  min-height: 38px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: var(--soft);
+  border-radius: 7px;
+}
+
+.numbering-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.numbering-upload:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.numbering-file,
+.numbering-preview-bar,
+.numbering-pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.numbering-file,
+.numbering-preview-bar {
+  justify-content: space-between;
+}
+
+.numbering-file span {
+  overflow-wrap: anywhere;
+}
+
+.numbering-preview-bar p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.numbering-pages span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.numbering-preview-area {
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vw, 28px);
+  background: var(--bg);
+  border-block: 1px solid var(--line);
+}
+
+.numbering-preview-area canvas {
+  display: block;
+  height: auto;
+  background: white;
+  box-shadow: 0 3px 12px #16182b24;
+  cursor: crosshair;
+}
+
+.numbering-preview-footer {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.numbering-error {
+  color: #b42318;
+}
+
+.dark .numbering-error {
+  color: #ffaba3;
+}
+
+.button.numbering-download {
+  background: var(--accent);
+  color: white;
+}
+
+@media (max-width: 900px) {
+  .numbering-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 440px) {
+  .numbering-studio .page-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .numbering-preview-bar {
+    flex-wrap: wrap;
+  }
+}

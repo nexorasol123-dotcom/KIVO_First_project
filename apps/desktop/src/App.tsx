@@ -49,6 +49,7 @@ import {
 } from "./model";
 import { usePreferences } from "./store";
 import { Button, EmptyState } from "./components/ui";
+import NumberingStudio from "./components/NumberingStudio";
 
 const navigation = [
   {
@@ -89,6 +90,8 @@ const navigation = [
 
 export default function App() {
   const { dark, collapsed, toggleSidebar, toggleTheme } = usePreferences();
+  const [page, setPage] = useState<"Dashboard" | "Numbering Studio">("Dashboard");
+  const isDashboard = page === "Dashboard";
   const [data, setData] = useState<Snapshot>(empty);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -197,12 +200,24 @@ export default function App() {
   }
   const coming = (name: string) =>
     setNotice(`${name} is planned for the next development phase.`);
+  function navigate(name: string) {
+    if (name === "Dashboard" || name === "Numbering Studio") {
+      setPage(name);
+      window.scrollTo(0, 0);
+      return;
+    }
+    coming(name);
+  }
   return (
     <div className={`app ${collapsed ? "is-collapsed" : ""}`}>
       <aside className="sidebar">
         <a
           className="brand"
           href="#dashboard"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate("Dashboard");
+          }}
           aria-label="PrintFlow AI dashboard"
         >
           <span className="brand-mark">
@@ -227,14 +242,10 @@ export default function App() {
               {group.items.map(([name, Icon]) => (
                 <button
                   key={name}
-                  className={`nav-item ${name === "Dashboard" ? "active" : ""}`}
-                  onClick={() =>
-                    name === "Dashboard"
-                      ? document.getElementById("dashboard")?.scrollIntoView()
-                      : coming(name)
-                  }
+                  className={`nav-item ${name === page ? "active" : ""}`}
+                  onClick={() => navigate(name)}
                   title={name}
-                  aria-current={name === "Dashboard" ? "page" : undefined}
+                  aria-current={name === page ? "page" : undefined}
                 >
                   <Icon size={17} />
                   <span>{name}</span>
@@ -273,21 +284,23 @@ export default function App() {
               <PanelLeftClose size={19} />
             </button>
             <span className="breadcrumb">
-              Workspace <ChevronRight size={13} /> <b>Dashboard</b>
+              Workspace <ChevronRight size={13} /> <b>{page}</b>
             </span>
           </div>
           <div className="top-actions">
-            <label className="search">
-              <Search size={16} />
-              <input
-                ref={searchRef}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search orders, customers..."
-                aria-label="Search orders and customers"
-              />
-              <kbd>Ctrl K</kbd>
-            </label>
+            {isDashboard && (
+              <label className="search">
+                <Search size={16} />
+                <input
+                  ref={searchRef}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search orders, customers..."
+                  aria-label="Search orders and customers"
+                />
+                <kbd>Ctrl K</kbd>
+              </label>
+            )}
             <span className="local-badge">
               <span className="dot" />
               Local mode
@@ -316,7 +329,7 @@ export default function App() {
             <span className="avatar small">OP</span>
           </div>
         </header>
-        <main id="dashboard">
+        <main id="dashboard" hidden={!isDashboard}>
           <div className="page-heading">
             <div>
               <div className="eyebrow">YOUR WORKSPACE AT A GLANCE</div>
@@ -523,7 +536,7 @@ export default function App() {
                   <button
                     key={String(name)}
                     className="quick-item"
-                    onClick={() => coming(String(name))}
+                    onClick={() => navigate(String(name))}
                   >
                     <span className={`quick-icon ${color}`}>
                       <ItemIcon size={19} />
@@ -800,6 +813,9 @@ export default function App() {
             </span>
           </footer>
         </main>
+        <main hidden={isDashboard}>
+          <NumberingStudio />
+        </main>
       </div>
       {notice && (
         <div className="toast" role="status">
@@ -881,7 +897,8 @@ export default function App() {
                 <span className="eyebrow">PRINTFLOW AI · FOUNDATION</span>
                 <h2 id="dialog-title">Your workspace guide</h2>
                 <p>
-                  This release includes the dashboard only. Studio, business and
+                  This release includes the dashboard and Numbering Studio.
+                  Other studio, business and
                   device integrations are planned for your team’s next phases.
                 </p>
                 <p>

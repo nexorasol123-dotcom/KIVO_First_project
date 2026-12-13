@@ -2,7 +2,7 @@
 
 **Design once. Print thousands.** · Nextora Sol
 
-Dashboard-only foundation for an offline-first printing desktop app. Includes a responsive sidebar, light/dark theme, local SQLite dashboard, order search and details, date/status filters, CSV export, revenue chart, inquiry list and honest empty states. Other modules are labelled as future work.
+Offline-first printing desktop app with a local SQLite dashboard and a Numbering Studio. The dashboard includes order search and details, date/status filters, CSV export, revenue and inquiries.
 
 ## Run
 
@@ -39,6 +39,10 @@ npm run test:desktop
 
 The desktop smoke check uses a hidden window and an isolated temporary database. Screenshots are saved in the ignored artifacts directory.
 
+## Numbering Studio
+
+Open **Numbering Studio** from the sidebar or dashboard. Enter the start number, quantity, increment and minimum digits, then add a prefix or suffix if needed. Choose the paper size and orientation. You can upload PNG or JPEG artwork and click the preview to place the serial, or enter exact offsets in millimeters. **Download PDF** creates one numbered page per serial. Artwork is fitted to the page without stretching, and the draft stays in memory while the app is open.
+
 ## Three-person Git workflow
 
 Each teammate clones the repository into their own folder. Do not share a working directory.
@@ -60,4 +64,4 @@ Open a pull request into main and have a teammate review it. Merge after CI pass
 
 ## Scope and handoff
 
-See [architecture](docs/architecture.md), [database schema](docs/database-schema.md), [implementation plan](docs/implementation-plan.md) and [tasks](TASKS.md). No authentication, order creation, studio editor, printing, AI integration, installer or production readiness claim is included. UI primitives are local; full shadcn component adoption is deferred until broader module work needs them. Dependencies use permissive licenses; see [dependency notes](docs/dependencies.md).
+See [architecture](docs/architecture.md), [database schema](docs/database-schema.md), [implementation plan](docs/implementation-plan.md) and [tasks](TASKS.md). Authentication, order creation, other studios, direct printing, AI integration and installer distribution are future work. UI primitives are local. Dependencies use permissive licenses, as described in the [dependency notes](docs/dependencies.md).
