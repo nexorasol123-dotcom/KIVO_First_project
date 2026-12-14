@@ -139,22 +139,31 @@ export function demoSnapshot(now = new Date()): Snapshot {
         orderId: o.id,
         status: o.status.toLowerCase(),
       })),
-    inquiries: customers
-      .slice(0, 3)
-      .map((customer, i) => ({
-        id: `INQ-${i}`,
-        customer,
-        message: [
-          "Can you print 500 numbered receipt books?",
-          "I would like a quote for course certificates.",
-          "Do you have waterproof product labels?",
-        ][i],
-        createdAt: now.toISOString(),
-      })),
+    inquiries: customers.slice(0, 3).map((customer, i) => ({
+      id: `INQ-${i}`,
+      customer,
+      message: [
+        "Can you print 500 numbered receipt books?",
+        "I would like a quote for course certificates.",
+        "Do you have waterproof product labels?",
+      ][i],
+      createdAt: now.toISOString(),
+    })),
   };
 }
 declare global {
   interface Window {
-    printflow?: { readDashboard: () => Promise<Snapshot> };
+    printflow?: {
+      readDashboard: () => Promise<Snapshot>;
+      readModel?: () => Promise<number[]>;
+      readRuntime?: () => Promise<number[]>;
+      generateCaption?: (request: {
+        facts: Record<string, string>;
+        tone: string;
+        emoji: boolean;
+        model: string;
+      }) => Promise<string>;
+      printPdf?: (bytes: number[]) => Promise<void>;
+    };
   }
 }
