@@ -6,6 +6,7 @@ import {
 } from "./model";
 import {
   AwardSeal,
+  RedSeal,
   PremiumDecoration,
   decorationPart,
 } from "./PremiumDecoration";
@@ -149,8 +150,14 @@ export function CertificateArtwork({
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox={`0 0 ${w} ${h}`}
-      width={w}
-      height={h}
+      width={
+        fields.paperWidth ? (fields.paperWidth / (portrait ? 210 : 297)) * w : w
+      }
+      height={
+        fields.paperHeight
+          ? (fields.paperHeight / (portrait ? 297 : 210)) * h
+          : h
+      }
       role="img"
       aria-label={label}
       data-language={fields.language}
@@ -167,9 +174,29 @@ export function CertificateArtwork({
         template={template}
         color={c}
         id={id}
-        layout={fields.layout}
+        omitSeal={!!fields.redSeal}
+        layout={
+          fields.redSeal
+            ? {
+                ...fields.layout,
+                seal: { ...fields.layout.seal, hidden: true },
+              }
+            : fields.layout
+        }
       />
-      {template.style === "siyapatha" &&
+      {fields.redSeal &&
+        decorationPart(
+          "seal",
+          w / 2,
+          h - 150,
+          <RedSeal
+            x={w / 2}
+            y={h - 150}
+            color={fields.sealColor || "#c9152c"}
+          />,
+        )}
+      {!fields.redSeal &&
+        template.style === "siyapatha" &&
         decorationPart(
           "seal",
           424,
@@ -288,15 +315,30 @@ export function CertificateArtwork({
               fill={c}
               opacity=".78"
             >
-              <path d="M35 410Q150 200 300 45" fill="none" strokeWidth="2" />
-              {Array.from({ length: 10 }, (_, i) => (
-                <g
+              <path
+                d="M35 220V40H260M45 180V50H220"
+                fill="none"
+                strokeWidth="2"
+              />
+              <path
+                d="M60 110L110 60L160 110L110 160Z"
+                fill="none"
+                strokeWidth="1"
+              />
+              <path
+                d="M70 110L110 70L150 110L110 150Z"
+                fill="none"
+                stroke="#bca167"
+              />
+              <circle cx="110" cy="110" r="12" fill="#bca167" stroke="none" />
+              {[0, 1, 2, 3].map((i) => (
+                <path
                   key={i}
-                  transform={`translate(${53 + i * 23},${350 - i * 31}) rotate(-30)`}
-                >
-                  <path d="M0 0Q-65 -15 -36 -61Q-7 -48 0 0" opacity=".34" />
-                  <path d="M0 0Q35 -58 62 -37Q49 -3 0 0" opacity=".57" />
-                </g>
+                  d="M0 -7L4 0L0 7L-4 0Z"
+                  transform={`translate(${180 + i * 20} 45)`}
+                  fill="#bca167"
+                  stroke="none"
+                />
               ))}
             </g>
           ))}

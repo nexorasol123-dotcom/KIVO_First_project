@@ -2,7 +2,13 @@
 
 **Design once. Print thousands.** · Built by Kivo Technologies
 
-An offline-first printing desktop foundation with a dashboard and Certificate Studio. Includes a responsive sidebar, light/dark theme, local SQLite dashboard, order search and details, date/status filters, CSV export, revenue chart, inquiry list and honest empty states. Other modules are labelled as future work.
+An offline-first printing desktop app with a dashboard, Certificate Studio, Promotion & Discount Studio and Calendar Design Studio. Includes local SVG editing, product cutouts, bilingual captions, accurate calendars, local projects and print-ready exports alongside the SQLite dashboard. Remaining sidebar modules are labeled as future work.
+
+## Promotion & Calendar studios
+
+Open the new studios from the sidebar (`#promotions` / `#calendars`). Each has ten original editable templates and a shared editor with layers, drag/resize/rotate, undo/redo, autosave, JSON backups, custom paper/social sizes and PNG/JPG/multipage PDF. Products use bundled local U²-Net background removal with erase/restore correction. Caption generation uses optional desktop Ollama or a bilingual offline fallback. Calendars support English/Sinhala/Tamil, exact physical dimensions, verified event imports, bleed/crop marks and approved desktop PDF print preview. See [studio guide and limits](docs/design-studios.md).
+
+Certificate Studio also adds geometric ornaments, a configurable optional red seal, undo/redo, recovery autosave, custom sheets, PNG/JPG and approved desktop PDF preview. Existing saved designs remain compatible.
 
 ## Certificate Studio
 

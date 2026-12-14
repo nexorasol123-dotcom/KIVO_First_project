@@ -1,5 +1,9 @@
 # Dashboard foundation
 
+Studio expansion: `src/features/design` now provides the shared SVG interaction viewport, structured multipage document schema, native IndexedDB projects, editing workspace, deterministic calendar engine, caption fallback, local segmentation and export rasterization. Certificate `InteractivePreview` is a compatibility adapter over that viewport; certificate exports use the same rasterizer. The two new studios share one renderer/workspace rather than cloned editors. Version 1 JSON contracts and physical-unit conventions are documented in design-studios.md. No SQLite migration is required.
+
+Preload additionally exposes fixed model/runtime reads, a validated localhost-only Ollama caption request and validated approved-PDF preview. These methods enforce the same top-level built-file origin check. They expose no arbitrary filesystem path, endpoint, shell command or silent printer operation. Core studio processing runs offline; the optional LLM process is local. Previous paragraphs below describe the foundation before this expansion.
+
 React + TypeScript + Vite render the dashboard inside Electron. Tailwind supplies styling utilities; local UI primitives live in src/components. Zustand persists only display preferences. Lucide supplies icons. No external font or runtime network dependency is needed.
 
 Electron main owns a SQLite database via sql.js and Drizzle. The database file resides in the OS application data directory, never the repository. Writes use a temporary file and atomic rename. The preload exposes only dashboard.read; renderer cannot execute SQL or access arbitrary files. Main validates IPC origin, blocks navigation and denies permissions.

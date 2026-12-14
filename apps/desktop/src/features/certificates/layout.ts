@@ -42,6 +42,7 @@ export interface ElementLayout {
   scale?: number;
   rotation?: number;
   hidden?: boolean;
+  color?: string;
 }
 export type CertificateLayout = Partial<Record<ElementId, ElementLayout>>;
 export const imageElements: readonly ElementId[] = [
@@ -116,19 +117,21 @@ export function validLayout(value: unknown): value is CertificateLayout {
       typeof style === "object" &&
       !Array.isArray(style) &&
       Object.entries(style).every(([key, n]) =>
-        key === "hidden"
-          ? typeof n === "boolean"
-          : typeof n === "number" &&
-            Number.isFinite(n) &&
-            (["x", "y"].includes(key)
-              ? Math.abs(n) <= 2400
-              : key === "fontSize"
-                ? n >= 6 && n <= 180
-                : key === "scale"
-                  ? n >= 0.2 && n <= 3
-                  : key === "rotation"
-                    ? n >= -180 && n <= 180
-                    : false),
+        key === "color"
+          ? typeof n === "string" && /^#[\da-f]{6}$/i.test(n)
+          : key === "hidden"
+            ? typeof n === "boolean"
+            : typeof n === "number" &&
+              Number.isFinite(n) &&
+              (["x", "y"].includes(key)
+                ? Math.abs(n) <= 2400
+                : key === "fontSize"
+                  ? n >= 6 && n <= 180
+                  : key === "scale"
+                    ? n >= 0.2 && n <= 3
+                    : key === "rotation"
+                      ? n >= -180 && n <= 180
+                      : false),
       ),
   );
 }

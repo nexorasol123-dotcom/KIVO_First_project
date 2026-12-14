@@ -241,6 +241,10 @@ export interface CertificateFields {
   logo: string;
   signature: string;
   signature2: string;
+  redSeal?: boolean;
+  sealColor?: string;
+  paperWidth?: number;
+  paperHeight?: number;
   layout: CertificateLayout;
 }
 export interface SavedDesign {
@@ -326,6 +330,8 @@ export function initialFields(t: CertificateTemplate): CertificateFields {
     logo: "",
     signature: "",
     signature2: "",
+    redSeal: false,
+    sealColor: "#c9152c",
     layout: {},
   };
 }
@@ -362,6 +368,14 @@ export function validFields(value: unknown): value is CertificateFields {
       ([key, max]) =>
         typeof fields[key] === "string" &&
         (fields[key] as string).length <= max,
+    ) &&
+    (fields.redSeal === undefined || typeof fields.redSeal === "boolean") &&
+    (fields.sealColor === undefined ||
+      /^#[0-9a-f]{6}$/i.test(String(fields.sealColor))) &&
+    [fields.paperWidth, fields.paperHeight].every(
+      (v) =>
+        v === undefined ||
+        (typeof v === "number" && Number.isFinite(v) && v >= 50 && v <= 1000),
     ) &&
     validLayout(fields.layout) &&
     [fields.signature, fields.signature2].every(

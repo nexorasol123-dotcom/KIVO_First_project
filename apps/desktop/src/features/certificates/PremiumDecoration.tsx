@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import type { CertificateTemplate } from "./model";
 import type { CertificateLayout, ElementId } from "./layout";
 import { applyLayout } from "./applyLayout";
@@ -87,11 +87,13 @@ export function PremiumDecoration({
   color: c,
   id,
   layout = {},
+  omitSeal = false,
 }: {
   template: CertificateTemplate;
   color: string;
   id: string;
   layout?: CertificateLayout;
+  omitSeal?: boolean;
 }) {
   const art = (
     <>
@@ -585,5 +587,44 @@ export function PremiumDecoration({
       )}
     </>
   );
-  return applyLayout(art, layout);
+  function omit(node: ReactNode): ReactNode {
+    if (
+      !isValidElement<{ children?: ReactNode; "data-element"?: string }>(node)
+    )
+      return node;
+    if (node.props["data-element"] === "seal") return null;
+    return cloneElement(node, {}, Children.map(node.props.children, omit));
+  }
+  return applyLayout(omitSeal ? omit(art) : art, layout);
+}
+
+export function RedSeal({
+  x,
+  y,
+  color,
+}: {
+  x: number;
+  y: number;
+  color: string;
+}) {
+  const points = Array.from({ length: 96 }, (_, i) => {
+    const a = (i * Math.PI) / 48,
+      r = i % 2 ? 53 : 61;
+    return `${Math.cos(a) * r},${Math.sin(a) * r}`;
+  }).join(" ");
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <polygon points={points} fill={color} />
+      <circle r="48" fill="none" stroke="#bfa15c" strokeWidth="3" />
+      <circle r="36" fill="none" stroke="#bfa15c" strokeWidth="1.5" />
+      {Array.from({ length: 24 }, (_, i) => (
+        <path
+          key={i}
+          d="M0 -3L1 -1L3 -1L1 1L2 3L0 2L-2 3L-1 1L-3 -1L-1 -1Z"
+          fill="#d6bd79"
+          transform={`rotate(${i * 15}) translate(0 -42)`}
+        />
+      ))}
+    </g>
+  );
 }

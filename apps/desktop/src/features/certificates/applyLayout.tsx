@@ -52,12 +52,16 @@ export function applyLayout(
       data-edit-id={props["data-element"] ? id : undefined}
       data-edit-follow={props["data-follow"] ? id : undefined}
       data-edit-kind={props["data-kind"] || "text"}
+      data-edit-color={style?.color}
       data-edit-anchor-x={ax}
       data-edit-anchor-y={ay}
       data-edit-hidden={hidden ? "true" : undefined}
       visibility={hidden ? "hidden" : undefined}
       transform={`translate(${(style?.x || 0) + (follow?.x || 0)} ${(style?.y || 0) + (follow?.y || 0)}) translate(${ax} ${ay}) rotate(${style?.rotation || 0}) scale(${image ? style?.scale || 1 : 1}) translate(${-ax} ${-ay})`}
     >
+      {style?.color && (
+        <style>{`[data-edit-id="${id}"][data-edit-color="${style.color}"] [fill]:not([fill="none"]){fill:${style.color}} [data-edit-id="${id}"][data-edit-color="${style.color}"] [stroke]:not([stroke="none"]){stroke:${style.color}}`}</style>
+      )}
       {child}
     </g>
   );

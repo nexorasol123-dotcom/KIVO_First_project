@@ -1,5 +1,17 @@
 # Dashboard delivery
 
+## Design studio expansion
+
+- [x] Inspect architecture/references and record phased plan
+- [x] Refresh certificate ornaments, optional customizable red seal and per-decoration colors
+- [x] Extract shared viewport/rasterizer, preserve existing certificate data
+- [x] Ten editable promotion templates, local projects, layers/history/custom sizes
+- [x] Bundle local U²-Net/ONNX Runtime and add PNG cutouts/erase/restore
+- [x] Bilingual caption facts, seven tones, local Ollama bridge and honest fallback
+- [x] Ten calendar layout categories, deterministic multilingual dates, verified-event imports
+- [x] Multipage image/PDF exports, exact trim/bleed, operator-approved desktop preview
+- [x] Browser/native desktop regression and offline model validation; document limits
+
 - [x] Inspect empty workspace and define scope
 - [x] Architecture, schema and implementation plan
 - [x] React dashboard and Electron shell

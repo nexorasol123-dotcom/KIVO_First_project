@@ -60,6 +60,12 @@ const CertificateStudio = lazy(
   () => import("./features/certificates/CertificateStudio"),
 );
 
+const DesignStudio = lazy(() => import("./features/design/DesignStudio"));
+const routes: Record<string, string> = {
+  "#certificates": "Certificate Studio",
+  "#promotions": "Promotion & Discount Studio",
+  "#calendars": "Calendar Design Studio",
+};
 const navigation = [
   {
     label: "WORKSPACE",
@@ -75,6 +81,8 @@ const navigation = [
     items: [
       ["Numbering Studio", FileStack],
       ["Certificate Studio", ShieldCheck],
+      ["Promotion & Discount Studio", Sparkles],
+      ["Calendar Design Studio", CalendarDays],
       ["Label Studio", Layers3],
       ["Ticket Studio", CreditCard],
       ["ID Card Studio", Users],
@@ -98,11 +106,7 @@ const navigation = [
 ] as const;
 
 export default function App() {
-  const [page, setPage] = useState(
-    window.location.hash === "#certificates"
-      ? "Certificate Studio"
-      : "Dashboard",
-  );
+  const [page, setPage] = useState(routes[window.location.hash] || "Dashboard");
   const [studioVisited, setStudioVisited] = useState(
     window.location.hash === "#certificates",
   );
@@ -111,11 +115,7 @@ export default function App() {
   }, [page]);
   useEffect(() => {
     const sync = () => {
-      setPage(
-        window.location.hash === "#certificates"
-          ? "Certificate Studio"
-          : "Dashboard",
-      );
+      setPage(routes[window.location.hash] || "Dashboard");
       if (window.location.hash === "#certificates") setStudioVisited(true);
       setSearch("");
     };
@@ -230,11 +230,12 @@ export default function App() {
     setNotice("Filtered orders exported as CSV.");
   }
   const coming = (name: string) => {
-    if (name === "Dashboard" || name === "Certificate Studio") {
+    if (name === "Dashboard" || Object.values(routes).includes(name)) {
       setSearch("");
       if (name === "Certificate Studio") setStudioVisited(true);
       window.location.hash =
-        name === "Certificate Studio" ? "certificates" : "dashboard";
+        Object.entries(routes).find(([, value]) => value === name)?.[0] ||
+        "#dashboard";
       setPage(name);
       window.scrollTo({ top: 0 });
     } else setNotice(`${name} is planned for the next development phase.`);
@@ -324,12 +325,16 @@ export default function App() {
                 placeholder={
                   page === "Certificate Studio"
                     ? "Search certificate templates..."
-                    : "Search orders, customers..."
+                    : page !== "Dashboard"
+                      ? "Search studio templates..."
+                      : "Search orders, customers..."
                 }
                 aria-label={
                   page === "Certificate Studio"
                     ? "Global certificate search"
-                    : "Search orders and customers"
+                    : page !== "Dashboard"
+                      ? "Global studio search"
+                      : "Search orders and customers"
                 }
               />
               <kbd>Ctrl K</kbd>
@@ -850,6 +855,30 @@ export default function App() {
             </footer>
           </main>
         </div>
+        {page === "Promotion & Discount Studio" && (
+          <Suspense
+            fallback={<p className="empty-state">Opening Promotion Studio?</p>}
+          >
+            <DesignStudio
+              key="promotion"
+              kind="promotion"
+              search={search}
+              notify={setNotice}
+            />
+          </Suspense>
+        )}
+        {page === "Calendar Design Studio" && (
+          <Suspense
+            fallback={<p className="empty-state">Opening Calendar Studio?</p>}
+          >
+            <DesignStudio
+              key="calendar"
+              kind="calendar"
+              search={search}
+              notify={setNotice}
+            />
+          </Suspense>
+        )}
         <div hidden={page !== "Certificate Studio"}>
           {studioVisited && (
             <Suspense

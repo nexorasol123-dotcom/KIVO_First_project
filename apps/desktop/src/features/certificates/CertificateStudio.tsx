@@ -1,3 +1,4 @@
+import { dataUrlBlob } from "../design/files";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine,
@@ -41,7 +42,7 @@ import {
   type Recipient,
   type SavedDesign,
 } from "./model";
-import { createCertificatePdf, downloadFile } from "./export";
+import { createCertificatePdf, certificatePng, downloadFile } from "./export";
 import {
   InteractivePreview,
   type ElementInspection,
@@ -49,6 +50,7 @@ import {
 import { LayoutControls } from "./LayoutControls";
 import { SignatureControls } from "./SignatureControls";
 import { readSignature } from "./signatures";
+import { useHistoryState } from "../design/useHistoryState";
 import type { ElementId, ElementLayout } from "./layout";
 import "./certificates.css";
 import "./editing.css";
@@ -99,6 +101,19 @@ function loadFavorites(): string[] {
     return [];
   }
 }
+function recoverDraft() {
+  try {
+    const value = JSON.parse(
+      localStorage.getItem("printflow-certificate-autosave") || "null",
+    );
+    const template = templates.find((t) => t.id === value?.templateId);
+    if (template && validFields(value.fields))
+      return { template, fields: value.fields as CertificateFields };
+  } catch {
+    /* A broken recovery record never replaces explicit saved designs. */
+  }
+  return null;
+}
 
 export default function CertificateStudio({
   search,
@@ -131,16 +146,24 @@ export default function CertificateStudio({
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState(loadFavorites);
   const [saved, setSaved] = useState(loadDesigns);
-  const [template, setTemplate] = useState(templates[0]);
-  const [fields, setFields] = useState(() => initialFields(templates[0]));
+  const [recovered] = useState(recoverDraft);
+  const [template, setTemplate] = useState(recovered?.template || templates[0]);
+  const [fields, setFields, history] = useHistoryState(
+    () => recovered?.fields || initialFields(templates[0]),
+  );
   const [editing, setEditing] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(!!recovered);
   const [savedId, setSavedId] = useState("");
   const [panel, setPanel] = useState<"content" | "design" | "bulk">("content");
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [recipientIndex, setRecipientIndex] = useState(0);
   const [csvName, setCsvName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exportFormat, setExportFormat] = useState<"pdf" | "png" | "jpeg">(
+    "pdf",
+  );
+  const [printApproved, setPrintApproved] = useState(false);
+  useEffect(() => setPrintApproved(false), [fields, recipients]);
   const [imageBusy, setImageBusy] = useState(false);
   const editorBusy = busy || imageBusy;
   const [selectedElement, setSelectedElement] = useState<ElementId | null>(
@@ -154,6 +177,22 @@ export default function CertificateStudio({
     template.orientation === "portrait" ? "portrait" : "landscape";
   const [progress, setProgress] = useState(0);
   const [issue, setIssue] = useState("");
+  useEffect(() => {
+    if (!editing) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          "printflow-certificate-autosave",
+          JSON.stringify({ templateId: template.id, fields }),
+        );
+      } catch {
+        setIssue(
+          "Autosave storage is full. Export or save a backup before leaving.",
+        );
+      }
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [editing, fields, template.id]);
   const cancelRef = useRef<AbortController | null>(null);
   const filtered = templates.filter(
     (t) =>
@@ -181,6 +220,7 @@ export default function CertificateStudio({
     if (editorBusy) return;
     if (
       dirty &&
+      (!recovered || editing) &&
       !window.confirm(
         "Discard the unsaved certificate changes and start a new design?",
       )
@@ -188,6 +228,7 @@ export default function CertificateStudio({
       return;
     setTemplate(next);
     setFields(initialFields(next));
+    history.clear();
     setSelectedElement(null);
     setSavedId("");
     setDirty(false);
@@ -202,11 +243,13 @@ export default function CertificateStudio({
   function openSaved(design: SavedDesign) {
     if (
       dirty &&
+      (!recovered || editing) &&
       !window.confirm("Discard unsaved changes and open this saved design?")
     )
       return;
     setTemplate(templates.find((t) => t.id === design.templateId)!);
     setFields({ ...design.fields });
+    history.clear();
     setSelectedElement(null);
     setSavedId(design.id);
     setDirty(false);
@@ -334,7 +377,7 @@ export default function CertificateStudio({
       );
     }
   }
-  async function exportPdf() {
+  async function exportPdf(print = false) {
     const validation = exportError(fields, recipients.length > 0);
     if (validation) {
       setIssue(validation);
@@ -346,6 +389,15 @@ export default function CertificateStudio({
     setProgress(0);
     setIssue("");
     try {
+      if (!print && exportFormat !== "pdf" && !recipients.length) {
+        const image = await certificatePng(template, fields, exportFormat);
+        downloadFile(
+          dataUrlBlob(image),
+          `certificate.${exportFormat === "jpeg" ? "jpg" : exportFormat}`,
+        );
+        notify("Certificate image exported.");
+        return;
+      }
       const bytes = await createCertificatePdf(
         template,
         fields,
@@ -360,6 +412,17 @@ export default function CertificateStudio({
         )
           .replace(/[^\p{L}\p{N} ._-]/gu, "")
           .slice(0, 90) || "certificate";
+      if (print) {
+        if (!printApproved) throw new Error("Operator approval is required.");
+        if (!window.printflow?.printPdf)
+          throw new Error(
+            "Open the desktop app for print preview, or download and print the PDF at actual size.",
+          );
+        await window.printflow.printPdf(Array.from(bytes));
+        setPrintApproved(false);
+        notify("Approved certificate PDF opened in print preview.");
+        return;
+      }
       downloadFile(
         new Blob([new Uint8Array(bytes).buffer], { type: "application/pdf" }),
         `${name}.pdf`,
@@ -476,6 +539,39 @@ export default function CertificateStudio({
               </p>
             </div>
             <div className="studio-heading-buttons">
+              <select
+                aria-label="Certificate export format"
+                value={exportFormat}
+                onChange={(e) =>
+                  setExportFormat(e.target.value as typeof exportFormat)
+                }
+              >
+                <option value="pdf">PDF</option>
+                <option value="png">PNG</option>
+                <option value="jpeg">JPG</option>
+              </select>
+              <button
+                className="button"
+                aria-label="Undo certificate change"
+                disabled={!history.canUndo || editorBusy}
+                onClick={() => {
+                  history.undo();
+                  setDirty(true);
+                }}
+              >
+                Undo
+              </button>
+              <button
+                className="button"
+                aria-label="Redo certificate change"
+                disabled={!history.canRedo || editorBusy}
+                onClick={() => {
+                  history.redo();
+                  setDirty(true);
+                }}
+              >
+                Redo
+              </button>
               <button
                 className="button"
                 onClick={saveDesign}
@@ -486,7 +582,7 @@ export default function CertificateStudio({
               </button>
               <button
                 className="studio-primary"
-                onClick={exportPdf}
+                onClick={() => void exportPdf()}
                 disabled={editorBusy}
               >
                 {busy ? (
@@ -496,7 +592,7 @@ export default function CertificateStudio({
                 )}{" "}
                 {busy
                   ? `Preparing ${progress}/${recipients.length || 1}`
-                  : `Export ${recipients.length ? `${recipients.length} certificates` : "PDF"}`}
+                  : `Export ${recipients.length ? `${recipients.length} certificates` : exportFormat.toUpperCase()}`}
               </button>
             </div>
           </div>
@@ -812,6 +908,110 @@ export default function CertificateStudio({
                     <div className="form-section-title">
                       A LITTLE PERSONALITY
                     </div>
+                    <label>
+                      <span>
+                        <input
+                          type="checkbox"
+                          checked={printApproved}
+                          onChange={(e) => setPrintApproved(e.target.checked)}
+                        />{" "}
+                        Operator approval: artwork and recipients checked
+                      </span>
+                    </label>
+                    <button
+                      className="button"
+                      disabled={!printApproved || editorBusy}
+                      onClick={() => void exportPdf(true)}
+                    >
+                      Open certificate print preview
+                    </button>
+                    <label>
+                      Paper preset
+                      <select
+                        aria-label="Certificate paper size"
+                        value=""
+                        onChange={(e) => {
+                          const [w, h] = e.target.value.split(",").map(Number);
+                          if (w && h) {
+                            setFields((f) => ({
+                              ...f,
+                              paperWidth: w,
+                              paperHeight: h,
+                            }));
+                            setDirty(true);
+                          }
+                        }}
+                      >
+                        <option value="">A4 / custom dimensions</option>
+                        <option value="297,210">A4 landscape</option>
+                        <option value="210,297">A4 portrait</option>
+                        <option value="420,297">A3 landscape</option>
+                        <option value="297,420">A3 portrait</option>
+                      </select>
+                    </label>
+                    <div className="form-pair">
+                      <label>
+                        Paper width (mm)
+                        <input
+                          type="number"
+                          min="50"
+                          max="1000"
+                          value={
+                            fields.paperWidth ||
+                            (template.orientation === "portrait" ? 210 : 297)
+                          }
+                          onChange={(e) => {
+                            const v = e.target.valueAsNumber;
+                            if (v >= 50 && v <= 1000) update("paperWidth", v);
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Paper height (mm)
+                        <input
+                          type="number"
+                          min="50"
+                          max="1000"
+                          value={
+                            fields.paperHeight ||
+                            (template.orientation === "portrait" ? 297 : 210)
+                          }
+                          onChange={(e) => {
+                            const v = e.target.valueAsNumber;
+                            if (v >= 50 && v <= 1000) update("paperHeight", v);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <small>
+                      The certificate fits proportionally on your custom sheet.
+                      Move elements using the canvas controls.
+                    </small>
+                    <label>
+                      <span>
+                        <input
+                          type="checkbox"
+                          checked={!!fields.redSeal}
+                          onChange={(e) => update("redSeal", e.target.checked)}
+                        />{" "}
+                        Add premium red seal
+                      </span>
+                    </label>
+                    {fields.redSeal && (
+                      <label>
+                        Seal color
+                        <input
+                          type="color"
+                          aria-label="Seal color"
+                          value={fields.sealColor || "#c9152c"}
+                          onChange={(e) => update("sealColor", e.target.value)}
+                        />
+                        <small>
+                          Select the seal on the canvas to move, resize, rotate
+                          or hide it.
+                        </small>
+                      </label>
+                    )}
                     <label>
                       Accent color
                       <div className="color-picker">

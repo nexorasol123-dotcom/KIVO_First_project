@@ -1,5 +1,7 @@
 # Delivery plan
 
+The user's subsequent design-studio expansion request authorizes Certificate improvements, Promotion & Discount Studio and Calendar Design Studio. See studio-expansion-plan.md for the phased implementation and design-studios.md for final behavior/contracts. The earlier scope notes below describe previous deliveries; they no longer defer these three studios.
+
 1. Dashboard foundation (current): monorepo, secure desktop shell, SQLite read model, dashboard, empty/demo states, automated checks and team workflow.
 2. Team assignment: one contributor owns business/order modules, one owns studios/printing; dashboard contributor maintains shell and read contract. Confirm assignment together.
 3. Connect real order, payment, queue and inquiry writers to shared persistence after their modules are reviewed.

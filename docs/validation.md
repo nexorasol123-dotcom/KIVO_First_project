@@ -1,5 +1,13 @@
 # Validation record
 
+## Studio expansion — 14 December 2026
+
+- `npm run check`, `npm test` (31 tests) and production build pass. Calendar tests cover all 4,800 months of a full Gregorian 400-year cycle, century leap rules and invalid imported dates. Template/schema/physical resize and deterministic caption/discount checks pass.
+- `npm run test:studios`: ten templates per new studio; shared drag/history/locking/duplicate/delete; actual local U²-Net upload and alpha, original/correction controls; bilingual fallback and percent; local saved projects; PNG/JPG/PDF; 12-page Tamil calendar PDF with exact A4 trim, bleed/crop marks; manual events/year-preserved layout; mobile/dark and print approval gate.
+- `npm run test:studios-desktop`: isolated hidden Electron verifies bundled ONNX/WASM inference over file protocol, transparent output, actual Ollama-unavailable fallback, Sinhala calendar and trusted dashboard IPC after hash navigation. The test host has no installed Ollama executable/model, so live LLM generation is not claimed. No hardware print jobs are submitted.
+- `npm run test:certificate-expansion`: one optional red seal with editable color/size, exact custom A3 PDF, undo/redo, PNG and recovery on reload. Existing editing/design smoke suites pass after extracting the shared viewport.
+- Model/license/font notices are bundled; model SHA-256 matches rembg's published asset. Output artifacts remain ignored and contain generated fixtures only. Large font/runtime build chunk advisories are expected for offline bundling.
+
 ## Dashboard foundation
 
 Validated on Windows with Node.js 22.18.0 on 13 December 2026.

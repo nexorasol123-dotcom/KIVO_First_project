@@ -1,59 +1,38 @@
+import { rasterize } from "../design/export";
 import { CertificateArtwork } from "./CertificateArtwork";
 import type {
   CertificateFields,
   CertificateTemplate,
   Recipient,
 } from "./model";
-export function downloadFile(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
-async function certificatePng(
+export { downloadFile } from "../design/files";
+export async function certificatePng(
   template: CertificateTemplate,
   fields: CertificateFields,
+  format: "png" | "jpeg" = "png",
 ): Promise<string> {
-  const { renderToStaticMarkup } = await import("react-dom/server");
   const { certificateFontCss } = await import("./fontAssets");
   await Promise.all([
     document.fonts.load('20px "Noto Sans Sinhala"'),
     document.fonts.load('40px "Great Vibes"'),
     document.fonts.load('24px "Abhaya Libre"'),
   ]);
-  const svg = renderToStaticMarkup(
+  return rasterize(
     <CertificateArtwork
       template={template}
       fields={fields}
       fontCss={certificateFontCss}
     />,
+    ((fields.paperWidth || (template.orientation === "portrait" ? 210 : 297)) /
+      25.4) *
+      300,
+    ((fields.paperHeight || (template.orientation === "portrait" ? 297 : 210)) /
+      25.4) *
+      300,
+    format,
   );
-  const url = URL.createObjectURL(
-    new Blob([svg], { type: "image/svg+xml;charset=utf-8" }),
-  );
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = template.orientation === "portrait" ? 2480 : 3508;
-    canvas.height = template.orientation === "portrait" ? 3508 : 2480;
-    const context = canvas.getContext("2d");
-    if (!context)
-      throw new Error("Your device could not prepare the certificate image.");
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const png = canvas.toDataURL("image/png");
-    canvas.width = 0;
-    canvas.height = 0;
-    return png;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }
+
 export async function createCertificatePdf(
   template: CertificateTemplate,
   fields: CertificateFields,
@@ -82,11 +61,16 @@ export async function createCertificatePdf(
           : fields.serial,
     });
     const image = await pdf.embedPng(png);
-    const page = pdf.addPage(
-      template.orientation === "portrait"
-        ? [(210 / 25.4) * 72, (297 / 25.4) * 72]
-        : [(297 / 25.4) * 72, (210 / 25.4) * 72],
-    );
+    const page = pdf.addPage([
+      ((fields.paperWidth ||
+        (template.orientation === "portrait" ? 210 : 297)) /
+        25.4) *
+        72,
+      ((fields.paperHeight ||
+        (template.orientation === "portrait" ? 297 : 210)) /
+        25.4) *
+        72,
+    ]);
     page.drawImage(image, {
       x: 0,
       y: 0,

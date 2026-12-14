@@ -157,6 +157,18 @@ export function LayoutControls({
       </fieldset>
       {selected && image && (
         <div className="design-part-tools">
+          {designElements.includes(selected) && (
+            <label>
+              Element color
+              <input
+                type="color"
+                aria-label="Selected decoration color"
+                value={style.color || "#b68d35"}
+                disabled={disabled}
+                onChange={(e) => onEdit(selected, { color: e.target.value })}
+              />
+            </label>
+          )}
           <label>
             {si ? "කරකැවීම" : "Rotation"}
             <input
