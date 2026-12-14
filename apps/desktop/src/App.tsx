@@ -56,12 +56,16 @@ import {
 } from "./model";
 import { usePreferences } from "./store";
 import { Button, EmptyState } from "./components/ui";
+import LabelStudio from "./components/LabelStudio";
+import NumberingStudio from "./components/NumberingStudio";
 const CertificateStudio = lazy(
   () => import("./features/certificates/CertificateStudio"),
 );
 
 const DesignStudio = lazy(() => import("./features/design/DesignStudio"));
 const routes: Record<string, string> = {
+  "#numbering": "Numbering Studio",
+  "#labels": "Label Studio",
   "#certificates": "Certificate Studio",
   "#promotions": "Promotion & Discount Studio",
   "#calendars": "Calendar Design Studio",
@@ -316,29 +320,31 @@ export default function App() {
             </span>
           </div>
           <div className="top-actions">
-            <label className="search">
-              <Search size={16} />
-              <input
-                ref={searchRef}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={
-                  page === "Certificate Studio"
-                    ? "Search certificate templates..."
-                    : page !== "Dashboard"
-                      ? "Search studio templates..."
-                      : "Search orders, customers..."
-                }
-                aria-label={
-                  page === "Certificate Studio"
-                    ? "Global certificate search"
-                    : page !== "Dashboard"
-                      ? "Global studio search"
-                      : "Search orders and customers"
-                }
-              />
-              <kbd>Ctrl K</kbd>
-            </label>
+            {page !== "Numbering Studio" && page !== "Label Studio" && (
+              <label className="search">
+                <Search size={16} />
+                <input
+                  ref={searchRef}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={
+                    page === "Certificate Studio"
+                      ? "Search certificate templates..."
+                      : page !== "Dashboard"
+                        ? "Search studio templates..."
+                        : "Search orders, customers..."
+                  }
+                  aria-label={
+                    page === "Certificate Studio"
+                      ? "Global certificate search"
+                      : page !== "Dashboard"
+                        ? "Global studio search"
+                        : "Search orders and customers"
+                  }
+                />
+                <kbd>Ctrl K</kbd>
+              </label>
+            )}
             <span className="local-badge">
               <span className="dot" />
               Local mode
@@ -563,6 +569,7 @@ export default function App() {
                     ShieldCheck,
                     "purple",
                   ],
+                  ["Label Studio", "Product labels & stickers", Layers3, "purple"],
                   [
                     "Template Library",
                     "A head start on every design",
@@ -855,6 +862,12 @@ export default function App() {
             </footer>
           </main>
         </div>
+        <main hidden={page !== "Numbering Studio"}>
+          <NumberingStudio />
+        </main>
+        <main hidden={page !== "Label Studio"}>
+          <LabelStudio />
+        </main>
         {page === "Promotion & Discount Studio" && (
           <Suspense
             fallback={<p className="empty-state">Opening Promotion Studio?</p>}
@@ -977,11 +990,9 @@ export default function App() {
                 <span className="eyebrow">PRINTFLOW AI · FOUNDATION</span>
                 <h2 id="dialog-title">Your workspace guide</h2>
                 <p>
-                  This release includes the dashboard and Certificate Studio.
-                  Personalize original certificate templates, save designs
-                  locally, import CSV recipients and export A4 PDFs. Other
-                  studios, business and device integrations are planned for your
-                  team’s next phases.
+                  The workspace includes Numbering, Label, Certificate,
+                  Promotion &amp; Discount, and Calendar Design studios. Open a
+                  studio from the sidebar to prepare a design for export.
                 </p>
                 <p>
                   Use Ctrl+K to search orders. Filter by approval or date, open

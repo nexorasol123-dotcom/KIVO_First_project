@@ -2,7 +2,7 @@
 
 **Design once. Print thousands.** · Built by Kivo Technologies
 
-An offline-first printing desktop app with a dashboard, Certificate Studio, Promotion & Discount Studio and Calendar Design Studio. Includes local SVG editing, product cutouts, bilingual captions, accurate calendars, local projects and print-ready exports alongside the SQLite dashboard. Remaining sidebar modules are labeled as future work.
+An offline-first printing desktop app with a local SQLite dashboard and five studios: Numbering, Label, Certificate, Promotion & Discount, and Calendar Design. The studios cover numbered tickets, labels, editable designs, local projects and print-ready exports.
 
 ## Promotion & Calendar studios
 
@@ -76,6 +76,27 @@ npm run test:signature-photo
 
 The desktop smoke check uses a hidden window and an isolated temporary database. Screenshots are saved in the ignored artifacts directory.
 
+## Numbering Studio
+
+Open **Numbering Studio** from the sidebar or dashboard. Enter the start number, total items, increment and minimum digits, then add a prefix or suffix if needed. Select a paper size and choose 1, 6 or 10 items per sheet, or set your own rows and columns. Set the margin, gap and item dimensions in millimeters. Leave the dimensions blank to use the available space.
+
+Upload PNG or JPEG artwork and adjust its scale inside each item. Artwork fits without stretching. Click any item in the sheet preview to place the serial, or enter its offsets in millimeters. The draft stays in memory while the app is open.
+
+Use **Number appearance** to change the font, weight, size and color. Turn on **Border around number** to add a rectangle with its own color and thickness. Turn off **Show serial numbers** to export the artwork by itself.
+
+For raffle tickets, upload the artwork for one complete ticket, including the tear-off section. In **Paper layout**, select **Use 6-up raffle ticket layout** for two columns and three rows on an A4 landscape sheet. The preset adds a horizontal main number, a matching vertical stub number and dashed cut guides. Use **Place on preview** to choose which number to move, then click inside a ticket. Adjust the stub position, rotation, size, color and border under **Tear-off stub**. Turn off **Print cut guides** to export without the dashed lines.
+
+Choose a **Numbering order** before downloading the PDF.
+
+- **Sheet by sheet** fills each row left to right before going to the next sheet.
+- **Cut & stack** continues numbering in the same position on each successive sheet. For 400 items on 100 four-up sheets, the top-left pile contains 1–100, the top-right pile 101–200, the bottom-left pile 201–300, and the bottom-right pile 301–400. Keep sheets in PDF order through cutting, then collect the piles left to right, starting at the top row. Unused positions stay blank.
+
+## Label Studio
+
+Open **Label Studio** from the sidebar or dashboard. Upload PNG or JPEG artwork, enter the label title and details, or use both. Adjust the text position, size and colors, and set the artwork scale. Enter the exact label dimensions in millimeters, then set the paper size, rows, columns, margin, gap and total labels.
+
+The sheet preview repeats the same design and shows the partial final sheet. **Download PDF** produces a print sheet with the label design rasterized at 300 DPI. The draft stays in memory while the app is open.
+
 ## Three-person Git workflow
 
 Each teammate clones the repository into their own folder. Do not share a working directory.
@@ -97,4 +118,4 @@ Open a pull request into main and have a teammate review it. Merge after CI pass
 
 ## Scope and handoff
 
-See [architecture](docs/architecture.md), [database schema](docs/database-schema.md), [implementation plan](docs/implementation-plan.md) and [tasks](TASKS.md). No authentication, order creation, arbitrary canvas-object creation/layer editor, native printing, AI integration, installer or production readiness claim is included. UI primitives are local; full shadcn component adoption is deferred until broader module work needs them. Dependencies use permissive licenses; see [dependency notes](docs/dependencies.md).
+See [architecture](docs/architecture.md), [database schema](docs/database-schema.md), [implementation plan](docs/implementation-plan.md) and [tasks](TASKS.md). Authentication, order creation, native print job submission and installer distribution are future work. Dependencies use permissive licenses as described in the [dependency notes](docs/dependencies.md).
