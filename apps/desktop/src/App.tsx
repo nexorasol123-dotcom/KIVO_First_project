@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Activity,
   ArrowDownToLine,
@@ -49,7 +56,16 @@ import {
 } from "./model";
 import { usePreferences } from "./store";
 import { Button, EmptyState } from "./components/ui";
+const CertificateStudio = lazy(
+  () => import("./features/certificates/CertificateStudio"),
+);
 
+const DesignStudio = lazy(() => import("./features/design/DesignStudio"));
+const routes: Record<string, string> = {
+  "#certificates": "Certificate Studio",
+  "#promotions": "Promotion & Discount Studio",
+  "#calendars": "Calendar Design Studio",
+};
 const navigation = [
   {
     label: "WORKSPACE",
@@ -65,6 +81,8 @@ const navigation = [
     items: [
       ["Numbering Studio", FileStack],
       ["Certificate Studio", ShieldCheck],
+      ["Promotion & Discount Studio", Sparkles],
+      ["Calendar Design Studio", CalendarDays],
       ["Label Studio", Layers3],
       ["Ticket Studio", CreditCard],
       ["ID Card Studio", Users],
@@ -88,6 +106,22 @@ const navigation = [
 ] as const;
 
 export default function App() {
+  const [page, setPage] = useState(routes[window.location.hash] || "Dashboard");
+  const [studioVisited, setStudioVisited] = useState(
+    window.location.hash === "#certificates",
+  );
+  useEffect(() => {
+    document.title = `${page} · PrintFlow AI | Kivo Technologies`;
+  }, [page]);
+  useEffect(() => {
+    const sync = () => {
+      setPage(routes[window.location.hash] || "Dashboard");
+      if (window.location.hash === "#certificates") setStudioVisited(true);
+      setSearch("");
+    };
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const { dark, collapsed, toggleSidebar, toggleTheme } = usePreferences();
   const [data, setData] = useState<Snapshot>(empty);
   const [loading, setLoading] = useState(true);
@@ -195,8 +229,17 @@ export default function App() {
     URL.revokeObjectURL(url);
     setNotice("Filtered orders exported as CSV.");
   }
-  const coming = (name: string) =>
-    setNotice(`${name} is planned for the next development phase.`);
+  const coming = (name: string) => {
+    if (name === "Dashboard" || Object.values(routes).includes(name)) {
+      setSearch("");
+      if (name === "Certificate Studio") setStudioVisited(true);
+      window.location.hash =
+        Object.entries(routes).find(([, value]) => value === name)?.[0] ||
+        "#dashboard";
+      setPage(name);
+      window.scrollTo({ top: 0 });
+    } else setNotice(`${name} is planned for the next development phase.`);
+  };
   return (
     <div className={`app ${collapsed ? "is-collapsed" : ""}`}>
       <aside className="sidebar">
@@ -210,7 +253,7 @@ export default function App() {
           </span>
           <span className="brand-text">
             PrintFlow<span className="ai-tag">AI</span>
-            <small>BY NEXTORA SOL</small>
+            <small>BY KIVO TECHNOLOGIES</small>
           </span>
         </a>
         <div className="workspace">
@@ -227,14 +270,10 @@ export default function App() {
               {group.items.map(([name, Icon]) => (
                 <button
                   key={name}
-                  className={`nav-item ${name === "Dashboard" ? "active" : ""}`}
-                  onClick={() =>
-                    name === "Dashboard"
-                      ? document.getElementById("dashboard")?.scrollIntoView()
-                      : coming(name)
-                  }
+                  className={`nav-item ${name === page ? "active" : ""}`}
+                  onClick={() => coming(name)}
                   title={name}
-                  aria-current={name === "Dashboard" ? "page" : undefined}
+                  aria-current={name === page ? "page" : undefined}
                 >
                   <Icon size={17} />
                   <span>{name}</span>
@@ -273,7 +312,7 @@ export default function App() {
               <PanelLeftClose size={19} />
             </button>
             <span className="breadcrumb">
-              Workspace <ChevronRight size={13} /> <b>Dashboard</b>
+              Workspace <ChevronRight size={13} /> <b>{page}</b>
             </span>
           </div>
           <div className="top-actions">
@@ -283,8 +322,20 @@ export default function App() {
                 ref={searchRef}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search orders, customers..."
-                aria-label="Search orders and customers"
+                placeholder={
+                  page === "Certificate Studio"
+                    ? "Search certificate templates..."
+                    : page !== "Dashboard"
+                      ? "Search studio templates..."
+                      : "Search orders, customers..."
+                }
+                aria-label={
+                  page === "Certificate Studio"
+                    ? "Global certificate search"
+                    : page !== "Dashboard"
+                      ? "Global studio search"
+                      : "Search orders and customers"
+                }
               />
               <kbd>Ctrl K</kbd>
             </label>
@@ -316,490 +367,535 @@ export default function App() {
             <span className="avatar small">OP</span>
           </div>
         </header>
-        <main id="dashboard">
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow">YOUR WORKSPACE AT A GLANCE</div>
-              <h1>
-                Dashboard<span className="heading-dot">.</span>
-              </h1>
-              <p>Welcome back. Let’s keep your print shop moving.</p>
-            </div>
-            <div className="heading-actions">
-              <span className="date">
-                <CalendarDays size={15} />
-                {now.toLocaleDateString("en-GB", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                })}
-              </span>
-              <Button onClick={load} aria-label="Refresh dashboard">
-                <RefreshCw size={15} className={loading ? "spin" : ""} />
-                <span>Refresh</span>
-              </Button>
-            </div>
-          </div>
-          {!window.printflow && (
-            <div className="preview-banner">
-              <span>
-                <BookOpen size={16} />
-                <b>{demo ? "Demo workspace" : "Browser preview"}</b> ·{" "}
-                {demo
-                  ? "Sample records — not real business data."
-                  : "Open the desktop app to read your local SQLite records."}
-              </span>
-              <button onClick={() => setDemo(!demo)}>
-                {demo ? "Clear demo data" : "Explore demo data"}
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          )}
-          {error && (
-            <div role="alert" className="error-banner">
-              {error}
-              <Button onClick={load}>Retry</Button>
-            </div>
-          )}
-          <section
-            className={`stats ${loading ? "loading" : ""}`}
-            aria-label="Business metrics"
-            aria-busy={loading}
-          >
-            {[
-              {
-                label: "Today’s orders",
-                value: m.today,
-                icon: ClipboardList,
-                color: "blue",
-                foot: "Created today",
-              },
-              {
-                label: "Pending approvals",
-                value: m.pending,
-                icon: Clock3,
-                color: "amber",
-                foot: "Waiting for your review",
-              },
-              {
-                label: "Active print jobs",
-                value: m.active,
-                icon: Printer,
-                color: "purple",
-                foot: "Queued, printing or submitted",
-              },
-              {
-                label: "Completed orders",
-                value: m.completed,
-                icon: CheckCheck,
-                color: "green",
-                foot: "Across all orders",
-              },
-            ].map(({ label, value, icon: Icon, color, foot }) => (
-              <article className="stat-card" key={label}>
-                <div className="stat-top">
-                  <span>{label}</span>
-                  <span className={`stat-icon ${color}`}>
-                    <Icon size={18} />
-                  </span>
-                </div>
-                <strong>
-                  {loading ? "—" : String(value).padStart(2, "0")}
-                </strong>
-                <small>
-                  <span className={`tiny-dot ${color}`} />
-                  {foot}
-                </small>
-              </article>
-            ))}
-          </section>
-          <div className="analytics-grid">
-            <section className="card revenue">
-              <div className="card-heading">
-                <div>
-                  <h2>Revenue overview</h2>
-                  <p>A little perspective on your business.</p>
-                </div>
-                <span className="pill">
-                  <CalendarDays size={13} />
-                  Last 7 days
+        <div hidden={page !== "Dashboard"}>
+          <main id="dashboard">
+            <div className="page-heading">
+              <div>
+                <div className="eyebrow">YOUR WORKSPACE AT A GLANCE</div>
+                <h1>
+                  Dashboard<span className="heading-dot">.</span>
+                </h1>
+                <p>Welcome back. Let’s keep your print shop moving.</p>
+              </div>
+              <div className="heading-actions">
+                <span className="date">
+                  <CalendarDays size={15} />
+                  {now.toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
                 </span>
-              </div>
-              <div className="revenue-numbers">
-                <div>
-                  <span>This month</span>
-                  <strong>{money(m.monthlyRevenue)}</strong>
-                </div>
-                <div>
-                  <span>Today’s revenue</span>
-                  <strong>{money(m.dailyRevenue)}</strong>
-                </div>
-                <span className="revenue-source">
-                  <span className="dot" />
-                  Recorded payments
-                </span>
-              </div>
-              <div className="chart">
-                <div className="chart-labels">
-                  {[1, 0.75, 0.5, 0.25, 0].map((n) => (
-                    <span key={n}>
-                      {Math.round(
-                        (Math.max(1000, ...m.chart.map((v) => v.value)) * n) /
-                          1000,
-                      )}
-                      k
-                    </span>
-                  ))}
-                </div>
-                <div className="chart-plot">
-                  <div className="grid-lines">
-                    {[0, 1, 2, 3, 4].map((n) => (
-                      <i key={n} />
-                    ))}
-                  </div>
-                  <div className="bars">
-                    {m.chart.map((v, i) => (
-                      <div className="bar-group" key={v.label}>
-                        <div
-                          className={`bar ${i === 6 ? "current" : ""}`}
-                          style={{
-                            height: `${v.value ? Math.max(3, (v.value / Math.max(1000, ...m.chart.map((d) => d.value))) * 100) : 0}%`,
-                          }}
-                          title={`${v.label}: ${money(v.value)}`}
-                        >
-                          <span>{money(v.value)}</span>
-                        </div>
-                        <small>{v.label}</small>
-                      </div>
-                    ))}
-                  </div>
-                  {!data.payments.length && (
-                    <span className="chart-empty">
-                      Your revenue story starts with your first payment.
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="chart-footer">
-                <span>
-                  <i />
-                  Revenue in LKR
-                </span>
-                <small>Based on local payment records</small>
-              </div>
-            </section>
-            <section className="card quick-actions">
-              <div className="card-heading">
-                <div>
-                  <h2>Quick access</h2>
-                  <p>Make room for your next big idea.</p>
-                </div>
-                <span className="sparkle-box">
-                  <Sparkles size={18} />
-                </span>
-              </div>
-              {[
-                [
-                  "Numbering Studio",
-                  "Bills, receipts & serial numbers",
-                  FileStack,
-                  "blue",
-                ],
-                [
-                  "Certificate Studio",
-                  "Personalize. Generate. Celebrate.",
-                  ShieldCheck,
-                  "purple",
-                ],
-                [
-                  "Template Library",
-                  "A head start on every design",
-                  FolderOpen,
-                  "amber",
-                ],
-              ].map(([name, desc, Icon, color]) => {
-                const ItemIcon = Icon as typeof FileStack;
-                return (
-                  <button
-                    key={String(name)}
-                    className="quick-item"
-                    onClick={() => coming(String(name))}
-                  >
-                    <span className={`quick-icon ${color}`}>
-                      <ItemIcon size={19} />
-                    </span>
-                    <span>
-                      <b>{String(name)}</b>
-                      <small>{String(desc)}</small>
-                    </span>
-                    <ArrowRight size={16} />
-                  </button>
-                );
-              })}
-              <div className="approval-note">
-                <ShieldCheck size={17} />
-                <span>
-                  Every great print starts with your approval.
-                  <small>
-                    Production printing always needs operator review.
-                  </small>
-                </span>
-              </div>
-            </section>
-          </div>
-          <div className="operations-grid">
-            <section className="card orders">
-              <div className="card-heading">
-                <div>
-                  <h2>
-                    Recent orders{" "}
-                    <span className="count">{data.orders.length}</span>
-                  </h2>
-                  <p>From the first brief to the final print.</p>
-                </div>
-                <Button onClick={exportCsv} disabled={!filtered.length}>
-                  <ArrowDownToLine size={14} />
-                  Export
+                <Button onClick={load} aria-label="Refresh dashboard">
+                  <RefreshCw size={15} className={loading ? "spin" : ""} />
+                  <span>Refresh</span>
                 </Button>
               </div>
-              <div className="table-toolbar">
-                <div className="tabs">
-                  {[
-                    "All orders",
-                    "Awaiting Operator Approval",
-                    "Completed",
-                  ].map((s) => (
-                    <button
-                      key={s}
-                      className={status === s ? "selected" : ""}
-                      onClick={() => setStatus(s)}
-                    >
-                      {s === "Awaiting Operator Approval"
-                        ? "Needs approval"
-                        : s}
-                    </button>
-                  ))}
-                </div>
-                <label className="period">
-                  <CalendarDays size={13} />
-                  <select
-                    aria-label="Filter order date"
-                    value={period}
-                    onChange={(e) => setPeriod(e.target.value)}
-                  >
-                    <option value="all">All time</option>
-                    <option value="today">Today</option>
-                  </select>
-                </label>
-              </div>
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>ORDER / CUSTOMER</th>
-                      <th>SERVICE</th>
-                      <th>AMOUNT</th>
-                      <th>STATUS</th>
-                      <th aria-label="Details" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.slice(0, 6).map((o) => (
-                      <tr key={o.id}>
-                        <td>
-                          <button
-                            className="order-link"
-                            onClick={() => setSelected(o)}
-                          >
-                            {o.id}
-                          </button>
-                          <small>{o.customer}</small>
-                        </td>
-                        <td>
-                          {o.service}
-                          <small>{o.quantity.toLocaleString()} items</small>
-                        </td>
-                        <td className="amount">{money(o.total)}</td>
-                        <td>
-                          <span
-                            className={`status status-${o.status.split(" ")[0].toLowerCase()}`}
-                          >
-                            <i />
-                            {o.status === "Awaiting Operator Approval"
-                              ? "Needs approval"
-                              : o.status}
-                          </span>
-                        </td>
-                        <td>
-                          <button
-                            className="icon-button"
-                            onClick={() => setSelected(o)}
-                            aria-label={`View ${o.id}`}
-                          >
-                            <ChevronRight size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {!filtered.length && (
-                <EmptyState
-                  icon={
-                    loading ? (
-                      <LoaderCircle className="spin" />
-                    ) : (
-                      <ClipboardList />
-                    )
-                  }
-                  title={
-                    loading
-                      ? "Loading your workspace…"
-                      : search || status !== "All orders"
-                        ? "No matching orders"
-                        : "A fresh start for your print shop"
-                  }
-                  text={
-                    search || status !== "All orders"
-                      ? "Try a different search or filter."
-                      : "Orders will appear here when your order module is connected."
-                  }
-                />
-              )}
-              <div className="table-footer">
+            </div>
+            {!window.printflow && (
+              <div className="preview-banner">
                 <span>
-                  Showing {Math.min(6, filtered.length)} of {filtered.length}{" "}
-                  orders
+                  <BookOpen size={16} />
+                  <b>{demo ? "Demo workspace" : "Browser preview"}</b> ·{" "}
+                  {demo
+                    ? "Sample records — not real business data."
+                    : "Open the desktop app to read your local SQLite records."}
                 </span>
-                <span className="table-hint">
-                  Newest first <ChevronLeft size={13} />
-                  <ChevronRight size={13} />
-                </span>
-              </div>
-              {filtered.length > 6 && (
-                <details className="all-orders">
-                  <summary>View all {filtered.length} matching orders</summary>
-                  {filtered.slice(6).map((o) => (
-                    <button key={o.id} onClick={() => setSelected(o)}>
-                      {o.id} · {o.customer}
-                      <span>{o.status}</span>
-                    </button>
-                  ))}
-                </details>
-              )}
-            </section>
-            <div className="right-stack">
-              <section className="card system">
-                <div className="card-heading">
-                  <h2>Workspace status</h2>
-                  <span className="subtle-label">LOCAL</span>
-                </div>
-                <div className="system-row">
-                  <span className="system-icon">
-                    <Printer size={18} />
-                  </span>
-                  <span>
-                    <b>Printers</b>
-                    <small>No printer integration configured</small>
-                  </span>
-                  <span className="neutral-dot" />
-                </div>
-                <div className="system-row">
-                  <span className="system-icon">
-                    <Sparkles size={18} />
-                  </span>
-                  <span>
-                    <b>AI assistant</b>
-                    <small>Ollama connection not configured</small>
-                  </span>
-                  <span className="neutral-dot" />
-                </div>
-                <div className="local-info">
-                  <WifiOff size={14} />
-                  <span>Built to work offline. Your data stays local.</span>
-                </div>
-              </section>
-              <section className="card popular">
-                <div className="card-heading">
-                  <h2>Popular services</h2>
-                  <TrendingUp size={17} />
-                </div>
-                {popular.length ? (
-                  popular.map(([name, count], i) => (
-                    <div className="service" key={name}>
-                      <div>
-                        <span>{name}</span>
-                        <b>{count} orders</b>
-                      </div>
-                      <div className="service-track">
-                        <i
-                          style={{
-                            width: `${(count / Math.max(...popular.map((p) => p[1]))) * 100}%`,
-                            opacity: 1 - i * 0.17,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="muted-empty">
-                    Your most ordered services will appear here.
-                  </p>
-                )}
-              </section>
-            </div>
-          </div>
-          <section className="card inquiries">
-            <div className="card-heading">
-              <div>
-                <h2>Recent customer inquiries</h2>
-                <p>A conversation is where every great order begins.</p>
-              </div>
-              <MessageCircle size={19} />
-            </div>
-            {data.inquiries.length ? (
-              <div className="inquiry-list">
-                {data.inquiries.slice(0, 3).map((q) => (
-                  <article key={q.id}>
-                    <span className="avatar">
-                      {q.customer
-                        .split(" ")
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join("")}
-                    </span>
-                    <div>
-                      <b>{q.customer}</b>
-                      <p>{q.message}</p>
-                      <small>
-                        {new Date(q.createdAt).toLocaleDateString("en-GB")}
-                      </small>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="inquiry-empty">
-                <MessageCircle size={18} />
-                No inquiries yet. Customer conversations will show up here.
+                <button onClick={() => setDemo(!demo)}>
+                  {demo ? "Clear demo data" : "Explore demo data"}
+                  <ArrowRight size={14} />
+                </button>
               </div>
             )}
-          </section>
-          <footer className="page-footer">
-            <span>
-              <Layers3 size={14} />
-              PrintFlow AI <i /> Design once. Print thousands.
-            </span>
-            <button onClick={() => setHelp(true)}>
-              <CircleHelp size={14} />
-              Workspace guide
-            </button>
-            <span>
-              Crafted by <b>Nextora Sol</b>
-            </span>
-          </footer>
-        </main>
+            {error && (
+              <div role="alert" className="error-banner">
+                {error}
+                <Button onClick={load}>Retry</Button>
+              </div>
+            )}
+            <section
+              className={`stats ${loading ? "loading" : ""}`}
+              aria-label="Business metrics"
+              aria-busy={loading}
+            >
+              {[
+                {
+                  label: "Today’s orders",
+                  value: m.today,
+                  icon: ClipboardList,
+                  color: "blue",
+                  foot: "Created today",
+                },
+                {
+                  label: "Pending approvals",
+                  value: m.pending,
+                  icon: Clock3,
+                  color: "amber",
+                  foot: "Waiting for your review",
+                },
+                {
+                  label: "Active print jobs",
+                  value: m.active,
+                  icon: Printer,
+                  color: "purple",
+                  foot: "Queued, printing or submitted",
+                },
+                {
+                  label: "Completed orders",
+                  value: m.completed,
+                  icon: CheckCheck,
+                  color: "green",
+                  foot: "Across all orders",
+                },
+              ].map(({ label, value, icon: Icon, color, foot }) => (
+                <article className="stat-card" key={label}>
+                  <div className="stat-top">
+                    <span>{label}</span>
+                    <span className={`stat-icon ${color}`}>
+                      <Icon size={18} />
+                    </span>
+                  </div>
+                  <strong>
+                    {loading ? "—" : String(value).padStart(2, "0")}
+                  </strong>
+                  <small>
+                    <span className={`tiny-dot ${color}`} />
+                    {foot}
+                  </small>
+                </article>
+              ))}
+            </section>
+            <div className="analytics-grid">
+              <section className="card revenue">
+                <div className="card-heading">
+                  <div>
+                    <h2>Revenue overview</h2>
+                    <p>A little perspective on your business.</p>
+                  </div>
+                  <span className="pill">
+                    <CalendarDays size={13} />
+                    Last 7 days
+                  </span>
+                </div>
+                <div className="revenue-numbers">
+                  <div>
+                    <span>This month</span>
+                    <strong>{money(m.monthlyRevenue)}</strong>
+                  </div>
+                  <div>
+                    <span>Today’s revenue</span>
+                    <strong>{money(m.dailyRevenue)}</strong>
+                  </div>
+                  <span className="revenue-source">
+                    <span className="dot" />
+                    Recorded payments
+                  </span>
+                </div>
+                <div className="chart">
+                  <div className="chart-labels">
+                    {[1, 0.75, 0.5, 0.25, 0].map((n) => (
+                      <span key={n}>
+                        {Math.round(
+                          (Math.max(1000, ...m.chart.map((v) => v.value)) * n) /
+                            1000,
+                        )}
+                        k
+                      </span>
+                    ))}
+                  </div>
+                  <div className="chart-plot">
+                    <div className="grid-lines">
+                      {[0, 1, 2, 3, 4].map((n) => (
+                        <i key={n} />
+                      ))}
+                    </div>
+                    <div className="bars">
+                      {m.chart.map((v, i) => (
+                        <div className="bar-group" key={v.label}>
+                          <div
+                            className={`bar ${i === 6 ? "current" : ""}`}
+                            style={{
+                              height: `${v.value ? Math.max(3, (v.value / Math.max(1000, ...m.chart.map((d) => d.value))) * 100) : 0}%`,
+                            }}
+                            title={`${v.label}: ${money(v.value)}`}
+                          >
+                            <span>{money(v.value)}</span>
+                          </div>
+                          <small>{v.label}</small>
+                        </div>
+                      ))}
+                    </div>
+                    {!data.payments.length && (
+                      <span className="chart-empty">
+                        Your revenue story starts with your first payment.
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="chart-footer">
+                  <span>
+                    <i />
+                    Revenue in LKR
+                  </span>
+                  <small>Based on local payment records</small>
+                </div>
+              </section>
+              <section className="card quick-actions">
+                <div className="card-heading">
+                  <div>
+                    <h2>Quick access</h2>
+                    <p>Make room for your next big idea.</p>
+                  </div>
+                  <span className="sparkle-box">
+                    <Sparkles size={18} />
+                  </span>
+                </div>
+                {[
+                  [
+                    "Numbering Studio",
+                    "Bills, receipts & serial numbers",
+                    FileStack,
+                    "blue",
+                  ],
+                  [
+                    "Certificate Studio",
+                    "Personalize. Generate. Celebrate.",
+                    ShieldCheck,
+                    "purple",
+                  ],
+                  [
+                    "Template Library",
+                    "A head start on every design",
+                    FolderOpen,
+                    "amber",
+                  ],
+                ].map(([name, desc, Icon, color]) => {
+                  const ItemIcon = Icon as typeof FileStack;
+                  return (
+                    <button
+                      key={String(name)}
+                      className="quick-item"
+                      onClick={() => coming(String(name))}
+                    >
+                      <span className={`quick-icon ${color}`}>
+                        <ItemIcon size={19} />
+                      </span>
+                      <span>
+                        <b>{String(name)}</b>
+                        <small>{String(desc)}</small>
+                      </span>
+                      <ArrowRight size={16} />
+                    </button>
+                  );
+                })}
+                <div className="approval-note">
+                  <ShieldCheck size={17} />
+                  <span>
+                    Every great print starts with your approval.
+                    <small>
+                      Production printing always needs operator review.
+                    </small>
+                  </span>
+                </div>
+              </section>
+            </div>
+            <div className="operations-grid">
+              <section className="card orders">
+                <div className="card-heading">
+                  <div>
+                    <h2>
+                      Recent orders{" "}
+                      <span className="count">{data.orders.length}</span>
+                    </h2>
+                    <p>From the first brief to the final print.</p>
+                  </div>
+                  <Button onClick={exportCsv} disabled={!filtered.length}>
+                    <ArrowDownToLine size={14} />
+                    Export
+                  </Button>
+                </div>
+                <div className="table-toolbar">
+                  <div className="tabs">
+                    {[
+                      "All orders",
+                      "Awaiting Operator Approval",
+                      "Completed",
+                    ].map((s) => (
+                      <button
+                        key={s}
+                        className={status === s ? "selected" : ""}
+                        onClick={() => setStatus(s)}
+                      >
+                        {s === "Awaiting Operator Approval"
+                          ? "Needs approval"
+                          : s}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="period">
+                    <CalendarDays size={13} />
+                    <select
+                      aria-label="Filter order date"
+                      value={period}
+                      onChange={(e) => setPeriod(e.target.value)}
+                    >
+                      <option value="all">All time</option>
+                      <option value="today">Today</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>ORDER / CUSTOMER</th>
+                        <th>SERVICE</th>
+                        <th>AMOUNT</th>
+                        <th>STATUS</th>
+                        <th aria-label="Details" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.slice(0, 6).map((o) => (
+                        <tr key={o.id}>
+                          <td>
+                            <button
+                              className="order-link"
+                              onClick={() => setSelected(o)}
+                            >
+                              {o.id}
+                            </button>
+                            <small>{o.customer}</small>
+                          </td>
+                          <td>
+                            {o.service}
+                            <small>{o.quantity.toLocaleString()} items</small>
+                          </td>
+                          <td className="amount">{money(o.total)}</td>
+                          <td>
+                            <span
+                              className={`status status-${o.status.split(" ")[0].toLowerCase()}`}
+                            >
+                              <i />
+                              {o.status === "Awaiting Operator Approval"
+                                ? "Needs approval"
+                                : o.status}
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              className="icon-button"
+                              onClick={() => setSelected(o)}
+                              aria-label={`View ${o.id}`}
+                            >
+                              <ChevronRight size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!filtered.length && (
+                  <EmptyState
+                    icon={
+                      loading ? (
+                        <LoaderCircle className="spin" />
+                      ) : (
+                        <ClipboardList />
+                      )
+                    }
+                    title={
+                      loading
+                        ? "Loading your workspace…"
+                        : search || status !== "All orders"
+                          ? "No matching orders"
+                          : "A fresh start for your print shop"
+                    }
+                    text={
+                      search || status !== "All orders"
+                        ? "Try a different search or filter."
+                        : "Orders will appear here when your order module is connected."
+                    }
+                  />
+                )}
+                <div className="table-footer">
+                  <span>
+                    Showing {Math.min(6, filtered.length)} of {filtered.length}{" "}
+                    orders
+                  </span>
+                  <span className="table-hint">
+                    Newest first <ChevronLeft size={13} />
+                    <ChevronRight size={13} />
+                  </span>
+                </div>
+                {filtered.length > 6 && (
+                  <details className="all-orders">
+                    <summary>
+                      View all {filtered.length} matching orders
+                    </summary>
+                    {filtered.slice(6).map((o) => (
+                      <button key={o.id} onClick={() => setSelected(o)}>
+                        {o.id} · {o.customer}
+                        <span>{o.status}</span>
+                      </button>
+                    ))}
+                  </details>
+                )}
+              </section>
+              <div className="right-stack">
+                <section className="card system">
+                  <div className="card-heading">
+                    <h2>Workspace status</h2>
+                    <span className="subtle-label">LOCAL</span>
+                  </div>
+                  <div className="system-row">
+                    <span className="system-icon">
+                      <Printer size={18} />
+                    </span>
+                    <span>
+                      <b>Printers</b>
+                      <small>No printer integration configured</small>
+                    </span>
+                    <span className="neutral-dot" />
+                  </div>
+                  <div className="system-row">
+                    <span className="system-icon">
+                      <Sparkles size={18} />
+                    </span>
+                    <span>
+                      <b>AI assistant</b>
+                      <small>Ollama connection not configured</small>
+                    </span>
+                    <span className="neutral-dot" />
+                  </div>
+                  <div className="local-info">
+                    <WifiOff size={14} />
+                    <span>Built to work offline. Your data stays local.</span>
+                  </div>
+                </section>
+                <section className="card popular">
+                  <div className="card-heading">
+                    <h2>Popular services</h2>
+                    <TrendingUp size={17} />
+                  </div>
+                  {popular.length ? (
+                    popular.map(([name, count], i) => (
+                      <div className="service" key={name}>
+                        <div>
+                          <span>{name}</span>
+                          <b>{count} orders</b>
+                        </div>
+                        <div className="service-track">
+                          <i
+                            style={{
+                              width: `${(count / Math.max(...popular.map((p) => p[1]))) * 100}%`,
+                              opacity: 1 - i * 0.17,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="muted-empty">
+                      Your most ordered services will appear here.
+                    </p>
+                  )}
+                </section>
+              </div>
+            </div>
+            <section className="card inquiries">
+              <div className="card-heading">
+                <div>
+                  <h2>Recent customer inquiries</h2>
+                  <p>A conversation is where every great order begins.</p>
+                </div>
+                <MessageCircle size={19} />
+              </div>
+              {data.inquiries.length ? (
+                <div className="inquiry-list">
+                  {data.inquiries.slice(0, 3).map((q) => (
+                    <article key={q.id}>
+                      <span className="avatar">
+                        {q.customer
+                          .split(" ")
+                          .map((n) => n[0])
+                          .slice(0, 2)
+                          .join("")}
+                      </span>
+                      <div>
+                        <b>{q.customer}</b>
+                        <p>{q.message}</p>
+                        <small>
+                          {new Date(q.createdAt).toLocaleDateString("en-GB")}
+                        </small>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="inquiry-empty">
+                  <MessageCircle size={18} />
+                  No inquiries yet. Customer conversations will show up here.
+                </div>
+              )}
+            </section>
+            <footer className="page-footer">
+              <span>
+                <Layers3 size={14} />
+                PrintFlow AI <i /> Design once. Print thousands.
+              </span>
+              <button onClick={() => setHelp(true)}>
+                <CircleHelp size={14} />
+                Workspace guide
+              </button>
+              <span>
+                Crafted by <b>Kivo Technologies</b>
+              </span>
+            </footer>
+          </main>
+        </div>
+        {page === "Promotion & Discount Studio" && (
+          <Suspense
+            fallback={<p className="empty-state">Opening Promotion Studio?</p>}
+          >
+            <DesignStudio
+              key="promotion"
+              kind="promotion"
+              search={search}
+              notify={setNotice}
+            />
+          </Suspense>
+        )}
+        {page === "Calendar Design Studio" && (
+          <Suspense
+            fallback={<p className="empty-state">Opening Calendar Studio?</p>}
+          >
+            <DesignStudio
+              key="calendar"
+              kind="calendar"
+              search={search}
+              notify={setNotice}
+            />
+          </Suspense>
+        )}
+        <div hidden={page !== "Certificate Studio"}>
+          {studioVisited && (
+            <Suspense
+              fallback={
+                <div className="empty-state" role="status">
+                  <LoaderCircle className="spin" />
+                  <strong>Opening Certificate Studio…</strong>
+                </div>
+              }
+            >
+              <CertificateStudio
+                search={page === "Certificate Studio" ? search : ""}
+                notify={setNotice}
+              />
+            </Suspense>
+          )}
+        </div>
       </div>
       {notice && (
         <div className="toast" role="status">
@@ -881,8 +977,11 @@ export default function App() {
                 <span className="eyebrow">PRINTFLOW AI · FOUNDATION</span>
                 <h2 id="dialog-title">Your workspace guide</h2>
                 <p>
-                  This release includes the dashboard only. Studio, business and
-                  device integrations are planned for your team’s next phases.
+                  This release includes the dashboard and Certificate Studio.
+                  Personalize original certificate templates, save designs
+                  locally, import CSV recipients and export A4 PDFs. Other
+                  studios, business and device integrations are planned for your
+                  team’s next phases.
                 </p>
                 <p>
                   Use Ctrl+K to search orders. Filter by approval or date, open
