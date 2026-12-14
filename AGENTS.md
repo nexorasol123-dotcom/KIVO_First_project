@@ -1,6 +1,6 @@
 # PrintFlow AI development rules
 
-- Current scope: dashboard, Certificate Studio, Promotion & Discount Studio and Calendar Design Studio with shared editable SVG infrastructure, local projects and print-ready exports.
+- Current scope: dashboard, Numbering Studio, Label Studio, Certificate Studio, Promotion & Discount Studio and Calendar Design Studio with local projects and print-ready exports.
 - Keep feature work in separate branches; open pull requests into main. Do not force push main.
 - Keep dashboard UI in apps/desktop/src and persistence in apps/desktop/electron.
 - Never commit credentials, customer records, local databases, build output or node_modules.
