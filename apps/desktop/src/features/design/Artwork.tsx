@@ -182,6 +182,30 @@ export function DesignArtwork({
             }
           >
             <defs>
+              <clipPath id={`${p}-crop`}>
+                <rect width={n.width} height={n.height} rx={n.radius} />
+              </clipPath>
+              <filter id={`${p}-photo`} colorInterpolationFilters="sRGB">
+                <feComponentTransfer>
+                  {["R", "G", "B"].map((channel) => {
+                    const C = `feFunc${channel}` as "feFuncR";
+                    return (
+                      <C
+                        key={channel}
+                        type="linear"
+                        slope={(n.brightness ?? 1) * (n.contrast ?? 1)}
+                        intercept={
+                          (0.5 - 0.5 * (n.contrast ?? 1)) * (n.brightness ?? 1)
+                        }
+                      />
+                    );
+                  })}
+                </feComponentTransfer>
+                <feColorMatrix
+                  type="saturate"
+                  values={String(n.saturation ?? 1)}
+                />
+              </filter>
               <linearGradient id={p} x2="0.8" y2="1">
                 <stop stopColor={n.fill} />
                 <stop offset="1" stopColor={n.gradient || n.fill} />
@@ -195,10 +219,34 @@ export function DesignArtwork({
                 fontWeight={n.bold ? 700 : 400}
                 stroke={n.stroke}
                 strokeWidth={n.strokeWidth}
-                style={{ letterSpacing: 0 }}
+                textAnchor={
+                  n.textAlign === "center"
+                    ? "middle"
+                    : n.textAlign === "right"
+                      ? "end"
+                      : "start"
+                }
+                textDecoration={n.underline ? "underline" : undefined}
+                style={{
+                  letterSpacing: /[\u0d80-\u0dff\u0b80-\u0bff]/.test(
+                    n.text || "",
+                  )
+                    ? 0
+                    : n.tracking || 0,
+                }}
               >
                 {(n.text || "").split("\n").map((line, i) => (
-                  <tspan key={i} x="0" y={n.fontSize * (i * 1.18 + 0.85)}>
+                  <tspan
+                    key={i}
+                    x={
+                      n.textAlign === "center"
+                        ? n.width / 2
+                        : n.textAlign === "right"
+                          ? n.width
+                          : 0
+                    }
+                    y={n.fontSize * (i * (n.lineHeight ?? 1.18) + 0.85)}
+                  >
                     {line}
                   </tspan>
                 ))}
@@ -207,12 +255,20 @@ export function DesignArtwork({
               <Month doc={doc} n={n} />
             ) : n.type === "image" ? (
               n.src ? (
-                <image
-                  href={n.src}
-                  width={n.width}
-                  height={n.height}
-                  preserveAspectRatio="xMidYMid meet"
-                />
+                <g clipPath={`url(#${p}-crop)`}>
+                  <image
+                    href={n.src}
+                    width={n.width}
+                    height={n.height}
+                    preserveAspectRatio={
+                      n.imageFit === "cover"
+                        ? "xMidYMid slice"
+                        : "xMidYMid meet"
+                    }
+                    transform={`translate(${n.flipX ? n.width : 0} ${n.flipY ? n.height : 0}) scale(${n.flipX ? -1 : 1} ${n.flipY ? -1 : 1})`}
+                    filter={`url(#${p}-photo)`}
+                  />
+                </g>
               ) : (
                 <g>
                   <rect

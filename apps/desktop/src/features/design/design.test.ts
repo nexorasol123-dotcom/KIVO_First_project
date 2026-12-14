@@ -43,10 +43,10 @@ describe("deterministic calendar engine", () => {
   });
 });
 describe("editable documents", () => {
-  it("ships ten distinct editable templates per studio with unique layers and no reference-image backgrounds", () => {
+  it("ships complete distinct editable template libraries with unique layers and no reference-image backgrounds", () => {
     for (const kind of ["promotion", "calendar"] as const) {
-      expect(templateList(kind)).toHaveLength(10);
-      for (let i = 0; i < 10; i++) {
+      expect(templateList(kind)).toHaveLength(kind === "promotion" ? 20 : 10);
+      for (let i = 0; i < templateList(kind).length; i++) {
         const d =
           kind === "promotion" ? promotionTemplate(i) : calendarTemplate(i);
         expect(validDocument(d)).toBe(true);

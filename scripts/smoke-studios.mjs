@@ -37,7 +37,7 @@ async function exported(format, path) {
 try {
   await page.goto("http://127.0.0.1:5173/#promotions");
   await page.locator(".studio-template").first().waitFor();
-  assert.equal(await page.locator(".studio-template").count(), 10);
+  assert.equal(await page.locator(".studio-template").count(), 20);
   await page.screenshot({
     path: "artifacts/promotion-library.png",
     fullPage: true,
@@ -283,7 +283,7 @@ try {
   });
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
-    "PASS: 10 promotion + 10 calendar templates; shared drag, history, locking, duplicate/delete; local model upload and alpha; original/correction tools; captions and discount; autosave; PNG/JPG/PDF; 12-page Tamil calendar, exact A4 trim/bleed/crop marks; verified events; year-preserved layout; operator gate; mobile/dark.",
+    "PASS: 20 promotion + 10 calendar templates; shared drag, history, locking, duplicate/delete; local model upload and alpha; original/correction tools; captions and discount; autosave; PNG/JPG/PDF; 12-page Tamil calendar, exact A4 trim/bleed/crop marks; verified events; year-preserved layout; operator gate; mobile/dark.",
   );
 } finally {
   await browser.close();

@@ -6,7 +6,9 @@ An offline-first printing desktop app with a dashboard, Certificate Studio, Prom
 
 ## Promotion & Calendar studios
 
-Open the new studios from the sidebar (`#promotions` / `#calendars`). Each has ten original editable templates and a shared editor with layers, drag/resize/rotate, undo/redo, autosave, JSON backups, custom paper/social sizes and PNG/JPG/multipage PDF. Products use bundled local U²-Net background removal with erase/restore correction. Caption generation uses optional desktop Ollama or a bilingual offline fallback. Calendars support English/Sinhala/Tamil, exact physical dimensions, verified event imports, bleed/crop marks and approved desktop PDF print preview. See [studio guide and limits](docs/design-studios.md).
+Promotion Studio now includes **20 editable templates**, including ten new business-specific layouts. Pro tools add brand kits/colorways, multi-layer alignment/distribution, batch keyboard actions, photo crop/flip/color adjustments, advanced typography, campaign size-pack creation and design preflight. Run `npm run test:promotion-pro` to validate these workflows.
+
+Open the new studios from the sidebar (`#promotions` / `#calendars`). Promotion has twenty templates and Calendar has ten, with a shared editor with layers, drag/resize/rotate, undo/redo, autosave, JSON backups, custom paper/social sizes and PNG/JPG/multipage PDF. Products use bundled local U²-Net background removal with erase/restore correction. Caption generation uses optional desktop Ollama or a bilingual offline fallback. Calendars support English/Sinhala/Tamil, exact physical dimensions, verified event imports, bleed/crop marks and approved desktop PDF print preview. See [studio guide and limits](docs/design-studios.md).
 
 Certificate Studio also adds geometric ornaments, a configurable optional red seal, undo/redo, recovery autosave, custom sheets, PNG/JPG and approved desktop PDF preview. Existing saved designs remain compatible.
 

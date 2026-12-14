@@ -23,6 +23,7 @@
     "test:signature-photo": "node scripts/smoke-signature-photo.mjs",
     "test:studios": "node scripts/smoke-studios.mjs",
     "test:studios-desktop": "node scripts/smoke-studios-electron.mjs",
-    "test:certificate-expansion": "node scripts/smoke-certificate-expansion.mjs"
+    "test:certificate-expansion": "node scripts/smoke-certificate-expansion.mjs",
+    "test:promotion-pro": "node scripts/smoke-promotion-pro.mjs"
   }
 }

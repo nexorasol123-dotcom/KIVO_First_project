@@ -1,5 +1,9 @@
 # Validation record
 
+## Promotion pro tools — 15 December 2026
+
+37 unit tests cover complete template libraries, optional legacy-compatible node fields, alignment/distribution with locks, brand application, campaign size variants and preflight. `test:promotion-pro` verifies all 20 promotion templates, legacy JSON import, alignment, batch keyboard actions, text/photo properties, local brand persistence, independently saved campaign sizes, PDF export and mobile layout. No extra runtime dependency or remote asset was introduced.
+
 ## Studio expansion — 14 December 2026
 
 - `npm run check`, `npm test` (31 tests) and production build pass. Calendar tests cover all 4,800 months of a full Gregorian 400-year cycle, century leap rules and invalid imported dates. Template/schema/physical resize and deterministic caption/discount checks pass.

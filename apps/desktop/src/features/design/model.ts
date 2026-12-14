@@ -36,6 +36,16 @@ export interface DesignNode {
   dateSize?: number;
   dateColor?: string;
   gap?: number;
+  imageFit?: "contain" | "cover";
+  flipX?: boolean;
+  flipY?: boolean;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  textAlign?: "left" | "center" | "right";
+  lineHeight?: number;
+  tracking?: number;
+  underline?: boolean;
 }
 export interface PromotionFacts {
   product: string;
@@ -305,6 +315,18 @@ export function validDocument(value: unknown): value is DesignDocument {
               (n.dateSize === undefined || finite(n.dateSize, 1, 1000)) &&
               (n.gap === undefined || finite(n.gap, 0, 100)) &&
               image(n.original) &&
+              (n.imageFit === undefined ||
+                ["contain", "cover"].includes(n.imageFit)) &&
+              [n.flipX, n.flipY, n.underline].every(
+                (v) => v === undefined || typeof v === "boolean",
+              ) &&
+              [n.brightness, n.contrast, n.saturation].every(
+                (v) => v === undefined || finite(v, 0, 3),
+              ) &&
+              (n.textAlign === undefined ||
+                ["left", "center", "right"].includes(n.textAlign)) &&
+              (n.lineHeight === undefined || finite(n.lineHeight, 0.6, 3)) &&
+              (n.tracking === undefined || finite(n.tracking, -5, 30)) &&
               finite(n.opacity, 0, 1) &&
               image(n.src),
           ),
