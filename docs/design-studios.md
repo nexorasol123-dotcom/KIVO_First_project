@@ -1,6 +1,6 @@
 # Design studios
 
-Built by Kivo Technologies. Open Promotion & Discount Studio (`#promotions`) or Calendar Design Studio (`#calendars`) from the sidebar. Each ships ten original editable SVG templates; uploaded photos are the only raster layers. Reference stock images, logos and watermarks are not included.
+Built by Kivo Technologies. Open Promotion & Discount Studio (`#promotions`) or Calendar Design Studio (`#calendars`) from the sidebar. Promotion ships twenty original editable SVG templates and Calendar ships ten; uploaded photos are the only raster layers. Reference stock images, logos and watermarks are not included.
 
 ## Shared editing and persistence
 
@@ -9,6 +9,14 @@ All three studios use `design/DesignViewport.tsx` for pointer/keyboard movement,
 The shared new-studio workspace provides undo/redo (40 checkpoints), automatic local saves, a saved/recent gallery, editable text/shapes/images/month blocks, rotation, colors, borders, opacity, shadow/glow, z-order, locks, visibility, duplicate/delete, movement groups, grid snapping, center/safe guides, pages and zoom. Check multiple layers then Group; dragging one moves unlocked group members. Ungroup restores independent movement. Individual properties still edit the selected member. Unicode Sinhala and Tamil use bundled OFL fonts. Helakuru/Wijesekara are input methods; select Unicode output rather than legacy FM/DL encodings.
 
 ## Promotions
+
+The library now contains **20** templates: the original ten offer types plus food/dining, beauty/wellness, electronics, fashion, travel/stays, fitness, interiors, kids/gifts, events and Sinhala festive campaigns. Each new layout uses independently editable shapes and text, not a background screenshot.
+
+Promotion pro tools add multi-layer edge/center alignment and equal-gap distribution; single-layer alignment targets canvas bounds. Locked/hidden layers are excluded. Select all, duplicate and delete selection buttons accompany Ctrl+A, Ctrl+D and Delete shortcuts when focus is outside input controls. Text supports left/center/right alignment, line spacing, underline and Latin letter spacing; Sinhala/Tamil tracking remains zero. Photos support contain/cover framing, rounded clipping, horizontal/vertical flips and non-destructive brightness/contrast/saturation in both preview and export.
+
+Brand kits store colors, font, business and contact details locally (`printflow-brand-kit-v1`). Built-in colorways can be customized and applied to all pages; image layers and locked artwork remain intact. Campaign size packs create independent editable projects for square, portrait, story/status and cover sizes. Review and rearrange each resized layout before publishing. Preflight reports empty photos, small text and elements crossing canvas bounds without blocking intentional crops.
+
+These properties are optional additions to version 1 nodes (`imageFit`, `flipX/Y`, `brightness`, `contrast`, `saturation`, `textAlign`, `lineHeight`, `tracking`, `underline`). Older JSON designs retain their previous defaults; no database migration or new dependency is required. Photo treatment is included in design PNG/JPG/PDF exports; standalone cutout downloads retain the original processed PNG pixels.
 
 Templates cover flash, percentage, special, launch, seasonal, BOGO, clearance, limited-time, premium and social campaigns. Their offer wording is starter copy; operators must enter their own terms. Presets include square/cover/portrait/story/status, A3/A4 and custom px/mm/cm/in. Resizing can scale content or retain its coordinates.
 

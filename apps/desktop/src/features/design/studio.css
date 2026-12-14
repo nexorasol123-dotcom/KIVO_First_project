@@ -12,6 +12,45 @@
   color: var(--text);
   font-family: Arial, "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif;
 }
+.promotion-pro-tools {
+  min-width: 0;
+}
+.pro-button-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+.pro-swatches {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.pro-swatches button {
+  width: 34px;
+  height: 34px;
+  font-size: 21px;
+  border-width: 2px;
+  border-radius: 50%;
+  padding: 0;
+}
+.promotion-pro-tools ul {
+  padding-left: 17px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.promotion-pro-tools > details > p {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.promotion-pro-tools label {
+  margin: 8px 0;
+}
+.promotion-pro-tools input[type="checkbox"] {
+  margin-right: 6px;
+}
 .design-studio button {
   display: inline-flex;
   align-items: center;
