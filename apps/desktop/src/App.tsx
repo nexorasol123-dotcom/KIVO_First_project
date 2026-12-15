@@ -63,7 +63,9 @@ const CertificateStudio = lazy(
 );
 
 const DesignStudio = lazy(() => import("./features/design/DesignStudio"));
+const TicketStudio = lazy(() => import("./features/tickets/TicketStudio"));
 const routes: Record<string, string> = {
+  "#tickets": "Ticket Studio",
   "#numbering": "Numbering Studio",
   "#labels": "Label Studio",
   "#certificates": "Certificate Studio",
@@ -111,6 +113,7 @@ const navigation = [
 
 export default function App() {
   const [page, setPage] = useState(routes[window.location.hash] || "Dashboard");
+  const [ticketVisited, setTicketVisited] = useState(window.location.hash === "#tickets");
   const [studioVisited, setStudioVisited] = useState(
     window.location.hash === "#certificates",
   );
@@ -121,6 +124,7 @@ export default function App() {
     const sync = () => {
       setPage(routes[window.location.hash] || "Dashboard");
       if (window.location.hash === "#certificates") setStudioVisited(true);
+      if (window.location.hash === "#tickets") setTicketVisited(true);
       setSearch("");
     };
     window.addEventListener("hashchange", sync);
@@ -237,6 +241,7 @@ export default function App() {
     if (name === "Dashboard" || Object.values(routes).includes(name)) {
       setSearch("");
       if (name === "Certificate Studio") setStudioVisited(true);
+      if (name === "Ticket Studio") setTicketVisited(true);
       window.location.hash =
         Object.entries(routes).find(([, value]) => value === name)?.[0] ||
         "#dashboard";
@@ -570,6 +575,7 @@ export default function App() {
                     "purple",
                   ],
                   ["Label Studio", "Product labels & stickers", Layers3, "purple"],
+                  ["Ticket Studio", "Event tickets & raffle entries", CreditCard, "blue"],
                   [
                     "Template Library",
                     "A head start on every design",
@@ -868,6 +874,13 @@ export default function App() {
         <main hidden={page !== "Label Studio"}>
           <LabelStudio />
         </main>
+        <div hidden={page !== "Ticket Studio"}>
+          {ticketVisited && (
+            <Suspense fallback={<p className="empty-state" role="status">Opening Ticket Studio…</p>}>
+              <TicketStudio search={page === "Ticket Studio" ? search : ""} notify={setNotice} />
+            </Suspense>
+          )}
+        </div>
         {page === "Promotion & Discount Studio" && (
           <Suspense
             fallback={<p className="empty-state">Opening Promotion Studio?</p>}
@@ -990,7 +1003,7 @@ export default function App() {
                 <span className="eyebrow">PRINTFLOW AI · FOUNDATION</span>
                 <h2 id="dialog-title">Your workspace guide</h2>
                 <p>
-                  The workspace includes Numbering, Label, Certificate,
+                  The workspace includes Numbering, Label, Ticket, Certificate,
                   Promotion &amp; Discount, and Calendar Design studios. Open a
                   studio from the sidebar to prepare a design for export.
                 </p>

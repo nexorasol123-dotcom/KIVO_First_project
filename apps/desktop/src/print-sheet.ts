@@ -178,7 +178,7 @@ export function numberedPdf(
   sheet: SheetLayout,
   placement: SerialPlacement,
   serials: string[],
-  { artwork, artworkScale, cutGuides, order = "sheet", style = defaultNumberStyle, stub }: SheetPdfOptions & {
+  { artwork, artworkScale, fillCell, cutGuides, order = "sheet", style = defaultNumberStyle, stub }: SheetPdfOptions & {
     order?: NumberingOrder;
     style?: NumberStyle;
     stub?: SerialImprint;
@@ -186,7 +186,7 @@ export function numberedPdf(
 ) {
   const imprints = [{ placement, style }];
   if (stub) imprints.push(stub);
-  return sheetPdf(sheet, serials.length, { artwork, artworkScale, cutGuides }, { imprints, serials, order });
+  return sheetPdf(sheet, serials.length, { artwork, artworkScale, fillCell, cutGuides }, { imprints, serials, order });
 }
 
 export function labelPdf(sheet: SheetLayout, count: number, artwork: Artwork) {

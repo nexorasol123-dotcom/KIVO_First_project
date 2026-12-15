@@ -2,7 +2,7 @@
 
 **Design once. Print thousands.** · Built by Kivo Technologies
 
-An offline-first printing desktop app with a local SQLite dashboard and five studios: Numbering, Label, Certificate, Promotion & Discount, and Calendar Design. The studios cover numbered tickets, labels, editable designs, local projects and print-ready exports.
+An offline-first printing desktop app with a local SQLite dashboard and six studios: Numbering, Label, Ticket, Certificate, Promotion & Discount, and Calendar Design. The studios cover numbered tickets, labels, editable designs, local projects and print-ready exports.
 
 ## Promotion & Calendar studios
 
@@ -88,6 +88,12 @@ Choose a **Numbering order** before downloading the PDF.
 
 - **Sheet by sheet** fills each row left to right before going to the next sheet.
 - **Cut & stack** continues numbering in the same position on each successive sheet. For 400 items on 100 four-up sheets, the top-left pile contains 1–100, the top-right pile 101–200, the bottom-left pile 201–300, and the bottom-right pile 301–400. Keep sheets in PDF order through cutting, then collect the piles left to right, starting at the top row. Unused positions stay blank.
+
+## Ticket Studio
+
+Open **Ticket Studio** from the sidebar or `/#tickets`. Choose from six editable templates for events, raffles and admission passes. Set the event details and colors, choose exact ticket dimensions, and enable a matching tear-off stub when needed. **Save draft** stores one draft on this device.
+
+In **Print setup**, choose the paper, grid, margins, quantity and serial sequence. Use **Print sheet** to inspect each sheet. **Download PDF** exports 300 DPI ticket artwork with vector serials, optional cut guides and either sheet-by-sheet or cut-and-stack numbering. The default A4 landscape layout fits six tickets per sheet.
 
 ## Label Studio
 
