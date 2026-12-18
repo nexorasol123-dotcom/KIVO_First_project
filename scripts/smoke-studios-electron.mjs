@@ -68,7 +68,7 @@ try {
   await page.getByRole("button", { name: /Canvas settings/ }).click();
   await page.getByLabel("Offer product", { exact: true }).fill("Studio bottle");
   await page
-    .getByRole("button", { name: "Generate / regenerate", exact: true })
+    .getByRole("button", { name: "Generate single custom-tone caption", exact: true })
     .click();
   await page
     .getByText(/Offline fact-based fallback/)

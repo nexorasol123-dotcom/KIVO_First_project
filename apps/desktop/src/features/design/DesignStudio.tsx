@@ -36,6 +36,8 @@ import { calendarTemplate, promotionTemplate, templateList } from "./templates";
 import { deleteProject, loadProjects, saveProject } from "./storage";
 import { exportDesign, downloadFile } from "./export";
 import { generateCaption, tones } from "./captions";
+import { CaptionChoices } from "./CaptionChoices";
+import { PromotionLooks } from "./PromotionLooks";
 import { BackgroundEditor } from "./BackgroundEditor";
 import { parseHolidays } from "./calendar";
 import type { ElementLayout } from "../certificates/layout";
@@ -1113,6 +1115,9 @@ export default function DesignStudio({
             <aside className="studio-properties">
               <h3>{current ? current.name : "Canvas & export"}</h3>
               {kind === "promotion" && (
+                <PromotionLooks doc={doc} page={page} onChange={change} />
+              )}
+              {kind === "promotion" && (
                 <PromotionTools
                   doc={doc}
                   page={page}
@@ -1660,10 +1665,9 @@ export default function DesignStudio({
                           ),
                         }));
                       }
-                      void captions();
                     }}
                   >
-                    Apply facts & generate captions
+                    Apply facts to poster
                   </button>
                   <label>
                     Tone
@@ -1693,12 +1697,18 @@ export default function DesignStudio({
                     Include emojis
                   </label>
                   <button disabled={!!busy} onClick={() => void captions()}>
-                    Generate / regenerate
+                    Generate single custom-tone caption
                   </button>
                   <small>
                     {captionSource ||
                       "Uses your local Ollama model when available, otherwise fact-based offline captions."}
                   </small>
+                  <CaptionChoices
+                    facts={doc.facts}
+                    emoji={emoji}
+                    model={ollamaModel}
+                    onSelect={(text) => set({ captions: text })}
+                  />
                   <label>
                     Editable captions
                     <textarea

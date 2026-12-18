@@ -63,12 +63,14 @@ const CertificateStudio = lazy(
 );
 
 const DesignStudio = lazy(() => import("./features/design/DesignStudio"));
+const ChequeStudio = lazy(() => import("./features/cheques/ChequeStudio"));
 const routes: Record<string, string> = {
   "#numbering": "Numbering Studio",
   "#labels": "Label Studio",
   "#certificates": "Certificate Studio",
   "#promotions": "Promotion & Discount Studio",
   "#calendars": "Calendar Design Studio",
+  "#cheques": "Cheque Studio",
 };
 const navigation = [
   {
@@ -87,6 +89,7 @@ const navigation = [
       ["Certificate Studio", ShieldCheck],
       ["Promotion & Discount Studio", Sparkles],
       ["Calendar Design Studio", CalendarDays],
+      ["Cheque Studio", Wallet],
       ["Label Studio", Layers3],
       ["Ticket Studio", CreditCard],
       ["ID Card Studio", Users],
@@ -569,7 +572,12 @@ export default function App() {
                     ShieldCheck,
                     "purple",
                   ],
-                  ["Label Studio", "Product labels & stickers", Layers3, "purple"],
+                  [
+                    "Label Studio",
+                    "Product labels & stickers",
+                    Layers3,
+                    "purple",
+                  ],
                   [
                     "Template Library",
                     "A head start on every design",
@@ -868,6 +876,13 @@ export default function App() {
         <main hidden={page !== "Label Studio"}>
           <LabelStudio />
         </main>
+        {page === "Cheque Studio" && (
+          <Suspense
+            fallback={<p className="empty-state">Opening Cheque Studio…</p>}
+          >
+            <ChequeStudio notify={setNotice} />
+          </Suspense>
+        )}
         {page === "Promotion & Discount Studio" && (
           <Suspense
             fallback={<p className="empty-state">Opening Promotion Studio?</p>}

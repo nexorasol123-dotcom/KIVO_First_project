@@ -82,11 +82,12 @@ try {
     .fill("Kivo Technologies");
   await page
     .getByRole("button", {
-      name: "Apply facts & generate captions",
+      name: "Apply facts to poster",
       exact: true,
     })
     .click();
-  await page.getByText(/Offline fact-based captions/).waitFor();
+  await page.getByRole("button", {name:"Generate 3 caption options", exact:true}).click();
+  await page.locator('.caption-choice').first().getByRole('button').click();
   assert.match(
     await page.getByLabel("Editable captions", { exact: true }).inputValue(),
     /25%/,

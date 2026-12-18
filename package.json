@@ -9,6 +9,7 @@
     "apps/*"
   ],
   "scripts": {
+    "test:cheques": "node scripts/smoke-cheques.mjs",
     "dev": "npm run dev -w @printflow/desktop",
     "desktop": "npm run desktop -w @printflow/desktop",
     "check": "npm run check -w @printflow/desktop",
