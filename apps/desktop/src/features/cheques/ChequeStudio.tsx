@@ -26,6 +26,13 @@ import "./cheques.css";
 import { ChequePaper, bankColours } from "./ChequePaper";
 import { PrintPreview } from "./PrintPreview";
 import { PrinterCalibration } from "./PrinterCalibration";
+import { ScanAlign } from "./ScanAlign";
+import {
+  ChequeTracking,
+  type ChequeTrackingDetails,
+} from "../business/ChequeTracking";
+import { businessCommand, readBusiness } from "../business/storage";
+import { amountCents } from "./model";
 
 const profileKey = "printflow-cheque-layouts-v1";
 function profiles(): ChequeLayout[] {
@@ -43,6 +50,41 @@ export default function ChequeStudio({
 }) {
   const [layout, setLayout] = useState<ChequeLayout>(() => starter());
   const [saved, setSaved] = useState<ChequeLayout[]>(profiles);
+  useEffect(() => {
+    const id = sessionStorage.getItem("printflow-reprint-id");
+    if (!id) return;
+    sessionStorage.removeItem("printflow-reprint-id");
+    void readBusiness()
+      .then((s) => {
+        const c = s.cheques.find(
+          (c) => c.id === id && c.status !== "Cancelled",
+        );
+        if (!c) throw Error("Cheque is unavailable or cancelled.");
+        setLayout(saved.find((p) => p.bank === c.bank) || starter(c.bank));
+        setDetails({
+          payee: c.payee,
+          amount: (c.cents / 100).toFixed(2),
+          date: c.date,
+          crossing: c.crossing !== false,
+          reference: "",
+        });
+        setTracking({
+          number: c.number,
+          account: c.account,
+          operator: s.profile.operator,
+          reason: "",
+        });
+        setTested(false);
+        setReviewedKey("");
+      })
+      .catch((e) => notify(String(e.message)));
+  }, [saved, notify]);
+  const [tracking, setTracking] = useState<ChequeTrackingDetails>({
+    number: "",
+    account: "",
+    operator: "",
+    reason: "",
+  });
   const [details, setDetails] = useState<ChequeDetails>({
     payee: "",
     amount: "",
@@ -160,6 +202,31 @@ export default function ChequeStudio({
           "Review the print layout and confirm a plain-paper alignment test before preparing cheque output.",
         );
       const bytes = await chequePdf(layout, details, test);
+      if (!test) {
+        if (
+          !tracking.number.trim() ||
+          !tracking.account.trim() ||
+          !tracking.operator.trim()
+        )
+          throw Error(
+            "Enter cheque number, account label and operator in Cheque register before preparing final output.",
+          );
+        await businessCommand({
+          op: "prepareCheque",
+          payload: {
+            bank: layout.bank,
+            account: tracking.account.trim(),
+            number: tracking.number.trim(),
+            payee: details.payee.trim(),
+            cents: amountCents(details.amount),
+            crossing: details.crossing,
+            date: details.date,
+            operator: tracking.operator.trim(),
+            reason: tracking.reason,
+            kind: print ? "Print preview prepared" : "PDF prepared",
+          },
+        });
+      }
       if (print && window.printflow?.printPdf) {
         await window.printflow.printPdf(Array.from(bytes));
         notify(
@@ -317,6 +384,20 @@ export default function ChequeStudio({
       </div>
       <div className={`cheque-workspace ${advanced ? "has-advanced" : ""}`}>
         <aside className="cheque-panel">
+          <ScanAlign
+            key={`${layout.bank}-${layout.width}-${layout.height}`}
+            layout={layout}
+            onApply={(candidate, reference) => {
+              setLayout(candidate);
+              setBackground(reference);
+              setTested(false);
+              setReviewedKey("");
+              setShowGuide(true);
+              notify(
+                "Scan suggestions applied. Review every field and re-test printer alignment.",
+              );
+            }}
+          />
           <h2>
             <span>01</span> Prepare cheque
           </h2>
@@ -415,6 +496,13 @@ export default function ChequeStudio({
                 "Enter a payee, date and amount to prepare your cheque."}
             </p>
           </div>
+          <ChequeTracking
+            bank={layout.bank}
+            payee={details.payee}
+            onPayee={(payee) => setDetails({ ...details, payee })}
+            value={tracking}
+            onChange={setTracking}
+          />
           <details>
             <summary>Reference image · preview only</summary>
             <p>
@@ -600,7 +688,15 @@ export default function ChequeStudio({
             </p>
           )}
           <div className="cheque-print-card">
-            <p><strong>Printer profile: </strong>{layout.printerName||"Not named yet"}{layout.trayName?` · ${layout.trayName}`:""}<br/>Select that same printer and tray in the final system print dialog. This profile adjusts placement; it does not select a device automatically.</p>
+            <p>
+              <strong>Printer profile: </strong>
+              {layout.printerName || "Not named yet"}
+              {layout.trayName ? ` · ${layout.trayName}` : ""}
+              <br />
+              Select that same printer and tray in the final system print
+              dialog. This profile adjusts placement; it does not select a
+              device automatically.
+            </p>
             <div>
               <h3>
                 <Printer size={19} /> Test. Align. Print.

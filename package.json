@@ -9,6 +9,9 @@
     "apps/*"
   ],
   "scripts": {
+    "test:business": "node scripts/business-store-smoke.mjs && node scripts/smoke-business-backup.mjs",
+    "test:business-desktop": "node scripts/smoke-business-desktop.mjs",
+    "test:scan-appearance": "node scripts/smoke-scan-appearance.mjs",
     "test:cheques": "node scripts/smoke-cheques.mjs",
     "dev": "npm run dev -w @printflow/desktop",
     "desktop": "npm run desktop -w @printflow/desktop",

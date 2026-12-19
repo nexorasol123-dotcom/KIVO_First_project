@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, session } = require("electron");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { openDatabase } = require("./database.cjs");
+const { openBusinessStore } = require("./business-store.cjs");
 const { readFile, writeFile, unlink } = require("node:fs/promises");
 const { randomUUID } = require("node:crypto");
 let database;
@@ -50,6 +51,9 @@ app.whenReady().then(async () => {
       )
         throw new Error("Untrusted studio request");
     }
+    const business=await openBusinessStore(app.getPath("userData"));
+    ipcMain.handle("business:read",event=>{trusted(event);return business.read();});
+    ipcMain.handle("business:command",(event,command)=>{trusted(event);if(JSON.stringify(command||{}).length>12000000)throw Error("Business request too large");return business.command(command);});
     ipcMain.handle("design:model", async (event) => {
       trusted(event);
       return new Uint8Array(

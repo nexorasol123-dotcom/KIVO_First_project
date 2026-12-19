@@ -13,6 +13,7 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  Calculator,
   Check,
   CheckCheck,
   ChevronDown,
@@ -55,6 +56,8 @@ import {
   type Snapshot,
 } from "./model";
 import { usePreferences } from "./store";
+import { Appearance, palettes } from "./components/Appearance";
+import { DashboardExperience } from "./components/DashboardExperience";
 import { Button, EmptyState } from "./components/ui";
 import LabelStudio from "./components/LabelStudio";
 import NumberingStudio from "./components/NumberingStudio";
@@ -64,6 +67,9 @@ const CertificateStudio = lazy(
 
 const DesignStudio = lazy(() => import("./features/design/DesignStudio"));
 const ChequeStudio = lazy(() => import("./features/cheques/ChequeStudio"));
+const BusinessDesk = lazy(() => import("./features/business/BusinessDesk"));
+const ChequeRegister = lazy(() => import("./features/business/ChequeRegister"));
+const BackupCentre = lazy(() => import("./features/business/BackupCentre"));
 const routes: Record<string, string> = {
   "#numbering": "Numbering Studio",
   "#labels": "Label Studio",
@@ -71,6 +77,11 @@ const routes: Record<string, string> = {
   "#promotions": "Promotion & Discount Studio",
   "#calendars": "Calendar Design Studio",
   "#cheques": "Cheque Studio",
+  "#business": "Print Cost & Billing",
+  "#quotations": "Quotations",
+  "#payments": "Payments",
+  "#cheque-register": "Cheque Register",
+  "#backup": "Backup & Restore",
 };
 const navigation = [
   {
@@ -105,6 +116,9 @@ const navigation = [
       ["AI Assistant", Sparkles],
       ["Customer Chats", MessageCircle],
       ["Quotations", FileText],
+      ["Print Cost & Billing", Calculator],
+      ["Cheque Register", Wallet],
+      ["Backup & Restore", ShieldCheck],
       ["Payments", Wallet],
       ["Reports", Activity],
       ["Settings", Settings],
@@ -129,7 +143,23 @@ export default function App() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  const { dark, collapsed, toggleSidebar, toggleTheme } = usePreferences();
+  const {
+    dark,
+    collapsed,
+    toggleSidebar,
+    toggleTheme,
+    palette,
+    readable,
+    motion,
+  } = usePreferences();
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.palette = palettes.some((p) => p.id === palette)
+      ? palette
+      : "violet";
+    root.dataset.readable = String(readable !== false);
+    root.dataset.motion = String(motion !== false);
+  }, [palette, readable, motion]);
   const [data, setData] = useState<Snapshot>(empty);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -352,6 +382,7 @@ export default function App() {
               <span className="dot" />
               Local mode
             </span>
+            <Appearance />
             <button
               className="icon-button"
               onClick={toggleTheme}
@@ -401,6 +432,7 @@ export default function App() {
                 </Button>
               </div>
             </div>
+            <DashboardExperience active={m.active} pending={m.pending} />
             {!window.printflow && (
               <div className="preview-banner">
                 <span>
@@ -876,6 +908,33 @@ export default function App() {
         <main hidden={page !== "Label Studio"}>
           <LabelStudio />
         </main>
+        {["Print Cost & Billing", "Quotations", "Payments"].includes(page) && (
+          <Suspense
+            fallback={<p className="empty-state">Opening business desk…</p>}
+          >
+            <BusinessDesk
+              key={page}
+              initialTab={
+                page === "Print Cost & Billing" ? "Calculator" : "Documents"
+              }
+              notify={setNotice}
+            />
+          </Suspense>
+        )}
+        {page === "Cheque Register" && (
+          <Suspense
+            fallback={<p className="empty-state">Opening cheque register…</p>}
+          >
+            <ChequeRegister />
+          </Suspense>
+        )}
+        {page === "Backup & Restore" && (
+          <Suspense
+            fallback={<p className="empty-state">Opening backup centre…</p>}
+          >
+            <BackupCentre />
+          </Suspense>
+        )}
         {page === "Cheque Studio" && (
           <Suspense
             fallback={<p className="empty-state">Opening Cheque Studio…</p>}

@@ -15,7 +15,7 @@ async function download(name, file) {
   return PDFDocument.load(readFileSync(file));
 }
 try {
-  await page.goto("http://127.0.0.1:5173/#cheques");
+  await page.goto(`${process.env.PRINTFLOW_TEST_URL || "http://127.0.0.1:5173"}/#cheques`);
   await page
     .getByRole("heading", { name: "Every cheque. Precisely placed." })
     .waitFor();
@@ -34,6 +34,9 @@ try {
     .fill("Kivo Technologies");
   await page.getByLabel("Cheque amount", { exact: true }).fill("12500.50");
   await page.getByLabel("Cheque date", { exact: true }).fill("2026-12-17");
+  await page.getByLabel("Register cheque number",{exact:true}).fill("QA-000123");
+  await page.getByLabel("Register account label",{exact:true}).fill("QA account");
+  await page.getByLabel("Cheque operator",{exact:true}).fill("QA operator");
   await page
     .getByRole("button", { name: "Alignment test PDF", exact: true })
     .waitFor();

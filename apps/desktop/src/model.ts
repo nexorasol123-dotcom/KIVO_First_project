@@ -155,6 +155,12 @@ declare global {
   interface Window {
     printflow?: {
       readDashboard: () => Promise<Snapshot>;
+      readBusiness?: () => Promise<
+        import("../electron/business-domain.mjs").BusinessState
+      >;
+      businessCommand?: (
+        command: import("../electron/business-domain.mjs").BusinessCommand,
+      ) => Promise<import("../electron/business-domain.mjs").BusinessState>;
       readModel?: () => Promise<number[]>;
       readRuntime?: () => Promise<number[]>;
       generateCaption?: (request: {
