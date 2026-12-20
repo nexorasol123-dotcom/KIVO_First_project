@@ -592,3 +592,4 @@
   border-radius: 8px;
   color: #375c42;
 }
+.cheque-draft-centre{padding:15px;border:1px solid var(--cq-border);border-radius:14px;background:var(--soft);display:grid;gap:12px}.cheque-draft-centre header{display:grid;gap:9px}.cheque-draft-centre header>span{display:flex;gap:7px;align-items:center;letter-spacing:.08em;font-size:9px;color:var(--cq-green)}.cheque-draft-centre header>strong{font-size:16px;line-height:1.4}.cheque-draft-actions{display:flex;gap:7px;flex-wrap:wrap}.cheque-draft-actions button{display:inline-flex;align-items:center;gap:6px}.cheque-draft-item{border:1px solid var(--cq-border);background:var(--surface);border-radius:10px;padding:12px;margin:10px 0;display:grid;gap:9px;overflow-wrap:anywhere}.cheque-draft-item.active{border-color:var(--cq-green)}.cheque-draft-item>strong{font-size:12px}.cheque-draft-item>div>button{margin-top:7px}

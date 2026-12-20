@@ -1,0 +1,31 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true,channel:'chrome'}),page=await browser.newPage({viewport:{width:1500,height:1000}});
+const base=process.env.PRINTFLOW_TEST_URL||'http://127.0.0.1:5174';
+try{
+ await page.goto(base+'/#cheques');
+ await page.getByLabel('Cheque payee',{exact:true}).fill('Saved supplier');
+ await page.getByLabel('Cheque amount',{exact:true}).fill('14500.50');
+ await page.getByLabel('Cheque draft name',{exact:true}).fill('December supplier');
+ await page.getByRole('button',{name:'Save cheque draft',exact:true}).click();
+ await page.getByRole('button',{name:'Update saved cheque draft',exact:true}).waitFor();
+ await page.reload();
+ assert.equal(await page.getByLabel('Cheque payee',{exact:true}).inputValue(),'');
+ await page.getByText('Saved drafts (1)',{exact:true}).click();
+ await page.getByRole('button',{name:'Open draft',exact:true}).click();
+ assert.equal(await page.getByLabel('Cheque payee',{exact:true}).inputValue(),'Saved supplier');
+ assert.equal(await page.getByLabel('Cheque amount',{exact:true}).inputValue(),'14500.50');
+ assert.equal(await page.getByLabel('Alignment verified',{exact:true}).isChecked(),false);
+ await page.getByLabel('Cheque amount',{exact:true}).fill('15000');
+ await page.getByRole('button',{name:'Update saved cheque draft',exact:true}).click();
+ await page.waitForFunction(async()=>{const m=await import('/src/features/business/storage.ts');return (await m.readBusiness()).chequeDrafts?.[0].details.amount==='15000';});
+ const snapshot=await page.evaluate(async()=>{const b=await import('/src/features/business/backup.ts');return b.captureBackup();});
+ assert.equal(snapshot.payload.business.chequeDrafts[0].details.amount,'15000');
+ assert.equal(snapshot.payload.business.cheques.length,0);
+ await page.screenshot({path:'artifacts/cheque-saved-drafts.png',fullPage:true});
+ await page.getByRole('button',{name:'Delete draft December supplier',exact:true}).click();
+ await page.getByRole('button',{name:'Confirm delete draft',exact:true}).click();
+ await page.getByText('Saved drafts (0)',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('Cheque payee',{exact:true}).inputValue(),'Saved supplier');
+ console.log('PASS: save inside system without PDF/register, reload/open/update, backup inclusion, approval reset and explicit deletion.');
+}finally{await browser.close();}

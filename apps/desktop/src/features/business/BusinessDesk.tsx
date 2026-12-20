@@ -71,6 +71,16 @@ export default function BusinessDesk({
           if (alive) {
             setState(s);
             setProfile(s.profile);
+            const requested = sessionStorage.getItem("printflow-open-document");
+            if (requested) {
+              const d = s.documents.find((d) => d.id === requested);
+              if (d) {
+                setSelected(d.id);
+                if (d.status === "Draft") edit(d);
+                else setTab("Documents");
+              }
+              sessionStorage.removeItem("printflow-open-document");
+            }
           }
         })
         .catch((e) => setError(String(e.message)));
@@ -537,6 +547,19 @@ export default function BusinessDesk({
                     )}
                   </div>
                   <div className="business-actions">
+                    {doc.status !== "Cancelled" && (
+                      <button
+                        onClick={() => {
+                          sessionStorage.setItem(
+                            "printflow-job-source",
+                            doc.id,
+                          );
+                          location.hash = "#jobs";
+                        }}
+                      >
+                        Create job from this document
+                      </button>
+                    )}
                     <button disabled={busy} onClick={() => void pdf()}>
                       <Download size={16} /> Export branded PDF
                     </button>

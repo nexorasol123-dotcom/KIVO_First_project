@@ -170,6 +170,9 @@ declare global {
         model: string;
       }) => Promise<string>;
       printPdf?: (bytes: number[]) => Promise<void>;
+      saveChequePdf?: (request:{bytes:number[];name:string})=>Promise<{saved:boolean}>;
+      startJobCamera?:()=>Promise<boolean>;
+      stopJobCamera?:()=>Promise<boolean>;
     };
   }
 }

@@ -1,9 +1,17 @@
+import {
+  validateJobs,
+  applyJobCommand,
+  jobDate,
+  validJobSpecs,
+} from "./job-domain.mjs";
 export const emptyBusiness = () => ({
   version: 1,
   revision: 0,
   profile: { studio: "", address: "", phone: "", email: "", operator: "" },
   documents: [],
   cheques: [],
+  chequeDrafts: [],
+  jobs: [],
   payees: [],
 });
 const fail = (m) => {
@@ -131,6 +139,7 @@ function validEvent(e) {
   );
 }
 export function validateBusiness(s) {
+  if (s) validateJobs(s.jobs, documentTotals);
   if (
     !s ||
     s.version !== 1 ||
@@ -153,6 +162,16 @@ export function validateBusiness(s) {
     fail("Invalid business backup or state.");
   const ids = new Set(),
     numbers = new Set();
+  if (s.chequeDrafts !== undefined) {
+    if (!Array.isArray(s.chequeDrafts) || s.chequeDrafts.length > 1000)
+      fail("Invalid saved cheque drafts.");
+    const draftIds = new Set();
+    for (const d of s.chequeDrafts) {
+      validateChequeDraft(d);
+      if (draftIds.has(d.id)) fail("Duplicate cheque draft ID.");
+      draftIds.add(d.id);
+    }
+  }
   for (const d of s.documents) {
     if (
       !d ||
@@ -166,6 +185,8 @@ export function validateBusiness(s) {
       !text(d.createdAt, 40, true) ||
       !Number.isFinite(Date.parse(d.createdAt)) ||
       (d.sourceQuotation !== undefined && !text(d.sourceQuotation, 80, true)) ||
+      (d.sourceJob !== undefined && !text(d.sourceJob, 80, true)) ||
+      (d.jobSpecs !== undefined && !validJobSpecs(d.jobSpecs)) ||
       !text(d.contact, 180) ||
       !date(d.date) ||
       !date(d.validUntil) ||
@@ -226,7 +247,68 @@ export function applyBusinessCommand(source, command) {
     p = command.payload,
     now = new Date().toISOString(),
     uuid = () => crypto.randomUUID();
-  if (command.op === "profile") {
+  if (
+    [
+      "saveJob",
+      "addJobArtwork",
+      "approveJobArtwork",
+      "revokeJobApproval",
+      "jobStatus",
+      "prepareJobArtwork",
+    ].includes(command.op)
+  ) {
+    applyJobCommand(s, command, documentTotals);
+  } else if (command.op === "repeatJobQuotation") {
+    const j = (s.jobs || []).find((j) => j.id === p.id);
+    if (!j || !jobDate(p.date))
+      fail("Choose a saved job and valid quotation date.");
+    const next = applyBusinessCommand(s, {
+      op: "saveDocument",
+      payload: {
+        type: "Quotation",
+        customer: j.customer,
+        contact: j.contact,
+        date: p.date,
+        validUntil: p.date,
+        notes:
+          `Repeat ${j.number} · ${j.specs.paper} · ${j.specs.size} · ${j.specs.finishing}`.slice(
+            0,
+            260,
+          ),
+        lines: structuredClone(j.lines),
+        discountCents: j.discountCents,
+      },
+    });
+    next.documents[0].sourceJob = j.id;
+    next.documents[0].jobSpecs = structuredClone(j.specs);
+    return validateBusiness(next);
+  } else if (command.op === "saveChequeDraft") {
+    const old = (s.chequeDrafts || []).find((d) => d.id === p.id);
+    if (p.id && !old)
+      fail("Saved cheque draft no longer exists. Save as a new draft.");
+    const d = {
+      id: old?.id || uuid(),
+      name: p.name,
+      layout: p.layout,
+      details: p.details,
+      tracking: {
+        number: p.tracking?.number,
+        account: p.tracking?.account,
+        operator: p.tracking?.operator,
+      },
+      createdAt: old?.createdAt || now,
+      savedAt: now,
+    };
+    validateChequeDraft(d);
+    s.chequeDrafts = [
+      d,
+      ...(s.chequeDrafts || []).filter((v) => v.id !== d.id),
+    ];
+  } else if (command.op === "deleteChequeDraft") {
+    if (!(s.chequeDrafts || []).some((d) => d.id === p.id))
+      fail("Saved cheque draft not found.");
+    s.chequeDrafts = s.chequeDrafts.filter((d) => d.id !== p.id);
+  } else if (command.op === "profile") {
     if (
       !["studio", "address", "phone", "email", "operator"].every((k) =>
         text(
@@ -282,6 +364,8 @@ export function applyBusinessCommand(source, command) {
       discountCents: p.discountCents,
       payments: old?.payments || [],
       createdAt: old?.createdAt || now,
+      ...(old?.sourceJob ? { sourceJob: old.sourceJob } : {}),
+      ...(old?.jobSpecs ? { jobSpecs: old.jobSpecs } : {}),
     };
     s.documents = s.documents.filter((v) => v.id !== d.id);
     s.documents.unshift(d);
@@ -298,6 +382,8 @@ export function applyBusinessCommand(source, command) {
       payload: { ...q, id: undefined, type: "Invoice" },
     });
     next.documents[0].sourceQuotation = q.id;
+    if (q.sourceJob) next.documents[0].sourceJob = q.sourceJob;
+    if (q.jobSpecs) next.documents[0].jobSpecs = structuredClone(q.jobSpecs);
     return validateBusiness(next);
   } else if (command.op === "documentStatus") {
     const d = s.documents.find((d) => d.id === p.id);
@@ -402,6 +488,14 @@ export function applyBusinessCommand(source, command) {
     });
   } else if (command.op === "restoreMerge") {
     const incoming = validateBusiness(p.state);
+    s.jobs = s.jobs || [];
+    for (const job of incoming.jobs || [])
+      if (!s.jobs.some((old) => old.id === job.id || old.number === job.number))
+        s.jobs.push(job);
+    s.chequeDrafts = s.chequeDrafts || [];
+    for (const d of incoming.chequeDrafts || [])
+      if (!s.chequeDrafts.some((old) => old.id === d.id))
+        s.chequeDrafts.push(d);
     for (const d of incoming.documents)
       if (
         !s.documents.some((old) => old.id === d.id || old.number === d.number)
@@ -425,4 +519,81 @@ export function applyBusinessCommand(source, command) {
   } else fail("Unsupported business command.");
   s.revision++;
   return validateBusiness(s);
+}
+function validateChequeDraft(d) {
+  if (
+    !d ||
+    !text(d.id, 80, true) ||
+    !text(d.name, 100, true) ||
+    !text(d.createdAt, 40, true) ||
+    !Number.isFinite(Date.parse(d.createdAt)) ||
+    !text(d.savedAt, 40, true) ||
+    !Number.isFinite(Date.parse(d.savedAt))
+  )
+    fail("Invalid cheque draft identity.");
+  const l = d.layout,
+    a = d.details,
+    t = d.tracking;
+  if (
+    !l ||
+    l.version !== 1 ||
+    !text(l.bank, 100, true) ||
+    !text(l.name, 120) ||
+    ![l.width, l.height].every(
+      (n) => Number.isFinite(n) && n >= 60 && n <= 250,
+    ) ||
+    ![l.offsetX, l.offsetY].every(
+      (n) => Number.isFinite(n) && Math.abs(n) <= 30,
+    ) ||
+    ![l.feedX, l.feedY].every(
+      (n) => Number.isFinite(n) && n >= 0 && n <= 200,
+    ) ||
+    !["cheque", "a4"].includes(l.paper) ||
+    typeof l.rotate !== "boolean" ||
+    !Number.isFinite(l.dateSpacing) ||
+    l.dateSpacing < 2 ||
+    l.dateSpacing > 8 ||
+    [l.printerName, l.trayName].some((v) => v !== undefined && !text(v, 100)) ||
+    !l.fields
+  )
+    fail("Invalid cheque draft layout.");
+  for (const key of ["date", "payee", "words", "amount", "crossing"]) {
+    const p = l.fields[key];
+    if (
+      !p ||
+      ![p.x, p.y, p.width, p.size].every(Number.isFinite) ||
+      p.x < 0 ||
+      p.x >= l.width ||
+      p.y < 0 ||
+      p.y >= l.height ||
+      p.width < 10 ||
+      p.width > l.width ||
+      p.size < 6 ||
+      p.size > 18 ||
+      (p.lineGap !== undefined &&
+        (!Number.isFinite(p.lineGap) || p.lineGap < 3 || p.lineGap > 12))
+    )
+      fail("Invalid cheque draft field placement.");
+  }
+  if (
+    !a ||
+    !text(a.payee, 150) ||
+    !text(a.amount, 30) ||
+    !date(a.date) ||
+    typeof a.crossing !== "boolean" ||
+    !text(a.reference, 100) ||
+    !t ||
+    !text(t.number, 20) ||
+    (t.number && !/^[A-Za-z0-9-]+$/.test(t.number)) ||
+    !text(t.account, 100) ||
+    !text(t.operator, 100)
+  )
+    fail("Check cheque draft details.");
+  if (
+    a.amount &&
+    (moneyCents(a.amount) <= 0 || moneyCents(a.amount) > 10000000000)
+  )
+    fail("Check cheque draft amount.");
+  if (JSON.stringify(d).length > 30000)
+    fail("Cheque draft too large. Scans/PDFs must not be stored in drafts.");
 }

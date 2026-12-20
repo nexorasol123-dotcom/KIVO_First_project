@@ -9,5 +9,8 @@ contextBridge.exposeInMainWorld(
     readRuntime: () => ipcRenderer.invoke("design:runtime"),
     generateCaption: (request) => ipcRenderer.invoke("design:caption", request),
     printPdf: (bytes) => ipcRenderer.invoke("design:print-preview", bytes),
+    saveChequePdf: (request) => ipcRenderer.invoke("cheque:save-pdf",request),
+    startJobCamera:()=>ipcRenderer.invoke('jobs:camera-start'),
+    stopJobCamera:()=>ipcRenderer.invoke('jobs:camera-stop'),
   }),
 );

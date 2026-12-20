@@ -26,6 +26,7 @@ import {
   CreditCard,
   FileStack,
   FileText,
+  FileCheck2,
   FolderOpen,
   LayoutDashboard,
   Layers3,
@@ -58,6 +59,7 @@ import {
 import { usePreferences } from "./store";
 import { Appearance, palettes } from "./components/Appearance";
 import { DashboardExperience } from "./components/DashboardExperience";
+import { JobDeadlineAlerts } from "./features/jobs/JobDeadlineAlerts";
 import { Button, EmptyState } from "./components/ui";
 import LabelStudio from "./components/LabelStudio";
 import NumberingStudio from "./components/NumberingStudio";
@@ -70,6 +72,9 @@ const ChequeStudio = lazy(() => import("./features/cheques/ChequeStudio"));
 const BusinessDesk = lazy(() => import("./features/business/BusinessDesk"));
 const ChequeRegister = lazy(() => import("./features/business/ChequeRegister"));
 const BackupCentre = lazy(() => import("./features/business/BackupCentre"));
+const ReportsCentre = lazy(() => import("./features/reports/ReportsCentre"));
+const SettingsCentre = lazy(() => import("./features/settings/SettingsCentre"));
+const JobWorkspace = lazy(() => import("./features/jobs/JobWorkspace"));
 const routes: Record<string, string> = {
   "#numbering": "Numbering Studio",
   "#labels": "Label Studio",
@@ -82,6 +87,9 @@ const routes: Record<string, string> = {
   "#payments": "Payments",
   "#cheque-register": "Cheque Register",
   "#backup": "Backup & Restore",
+  "#jobs": "Job Workspace",
+  "#settings": "Settings",
+  "#reports": "Reports",
 };
 const navigation = [
   {
@@ -89,6 +97,7 @@ const navigation = [
     items: [
       ["Dashboard", LayoutDashboard],
       ["Orders", ClipboardList],
+      ["Job Workspace", FileCheck2],
       ["Print queue", Printer],
       ["Customers", Users],
     ],
@@ -127,7 +136,11 @@ const navigation = [
 ] as const;
 
 export default function App() {
-  const [page, setPage] = useState(routes[window.location.hash] || "Dashboard");
+  const [page, setPage] = useState(
+    window.location.hash.startsWith("#jobs/")
+      ? "Job Workspace"
+      : routes[window.location.hash] || "Dashboard",
+  );
   const [studioVisited, setStudioVisited] = useState(
     window.location.hash === "#certificates",
   );
@@ -136,7 +149,11 @@ export default function App() {
   }, [page]);
   useEffect(() => {
     const sync = () => {
-      setPage(routes[window.location.hash] || "Dashboard");
+      setPage(
+        window.location.hash.startsWith("#jobs/")
+          ? "Job Workspace"
+          : routes[window.location.hash] || "Dashboard",
+      );
       if (window.location.hash === "#certificates") setStudioVisited(true);
       setSearch("");
     };
@@ -433,6 +450,7 @@ export default function App() {
               </div>
             </div>
             <DashboardExperience active={m.active} pending={m.pending} />
+            <JobDeadlineAlerts />
             {!window.printflow && (
               <div className="preview-banner">
                 <span>
@@ -908,6 +926,13 @@ export default function App() {
         <main hidden={page !== "Label Studio"}>
           <LabelStudio />
         </main>
+        {page === "Job Workspace" && (
+          <Suspense
+            fallback={<p className="empty-state">Opening Job Workspace…</p>}
+          >
+            <JobWorkspace notify={setNotice} />
+          </Suspense>
+        )}
         {["Print Cost & Billing", "Quotations", "Payments"].includes(page) && (
           <Suspense
             fallback={<p className="empty-state">Opening business desk…</p>}
@@ -928,6 +953,8 @@ export default function App() {
             <ChequeRegister />
           </Suspense>
         )}
+        {page === "Reports" && <Suspense fallback={<p className="empty-state">Opening reports...</p>}><ReportsCentre/></Suspense>}
+        {page === "Settings" && <Suspense fallback={<p className="empty-state">Opening settings...</p>}><SettingsCentre notify={setNotice}/></Suspense>}
         {page === "Backup & Restore" && (
           <Suspense
             fallback={<p className="empty-state">Opening backup centre…</p>}

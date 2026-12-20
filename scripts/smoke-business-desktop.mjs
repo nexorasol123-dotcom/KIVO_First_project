@@ -55,6 +55,58 @@ try {
   );
   const dashboard = await page.evaluate(() => window.printflow.readDashboard());
   assert.equal(dashboard.orders.length, 0);
+  const jobId = await page.evaluate(async () => {
+    let s = await window.printflow.businessCommand({
+      op: "saveJob",
+      payload: {
+        title: "Desktop QA job",
+        customer: "QA Customer",
+        contact: "",
+        dueDate: "2026-12-19",
+        specs: { paper: "300 gsm", size: "A6", finishing: "Trim", notes: "" },
+        lines: [{ description: "Cards", quantity: 100, unitCents: 5000 }],
+        discountCents: 0,
+        operator: "QA Operator",
+      },
+    });
+    const id = s.jobs[0].id;
+    s = await window.printflow.businessCommand({
+      op: "addJobArtwork",
+      payload: {
+        id,
+        operator: "QA Operator",
+        label: "Approved proof",
+        filename: "proof.pdf",
+        mime: "application/pdf",
+        dataUrl: "data:application/pdf;base64,JVBERi0xLjcK",
+      },
+    });
+    await window.printflow.businessCommand({
+      op: "approveJobArtwork",
+      payload: {
+        id,
+        versionId: s.jobs[0].artworks[0].id,
+        approvedBy: "QA Customer",
+        operator: "QA Operator",
+      },
+    });
+    return id;
+  });
+  await page.evaluate((id) => {
+    location.hash = "#jobs/" + id;
+  }, jobId);
+  await page
+    .getByRole("heading", { name: "Desktop QA job", exact: true })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Download locked artwork", exact: true })
+    .waitFor();
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Download locked artwork", exact: true })
+    .waitFor();
+  const lockedJob = await page.evaluate(() => window.printflow.readBusiness());
+  assert.equal(lockedJob.jobs[0].approval.approvedBy, "QA Customer");
   console.log(
     "PASS: real Electron business bridge, durable reload, invalid-command rejection, hash routing, unchanged legacy dashboard and renderer isolation. No printing.",
   );

@@ -27,6 +27,7 @@ import { ChequePaper, bankColours } from "./ChequePaper";
 import { PrintPreview } from "./PrintPreview";
 import { PrinterCalibration } from "./PrinterCalibration";
 import { ScanAlign } from "./ScanAlign";
+import {SavedChequeDrafts} from "./SavedChequeDrafts";
 import {
   ChequeTracking,
   type ChequeTrackingDetails,
@@ -85,6 +86,7 @@ export default function ChequeStudio({
     operator: "",
     reason: "",
   });
+  const [saveWithPrint,setSaveWithPrint]=useState(false);
   const [details, setDetails] = useState<ChequeDetails>({
     payee: "",
     amount: "",
@@ -228,11 +230,17 @@ export default function ChequeStudio({
         });
       }
       if (print && window.printflow?.printPdf) {
+        if(saveWithPrint){
+          if(!window.printflow.saveChequePdf)throw Error("Restart the updated desktop app to enable local cheque saving.");
+          const result=await window.printflow.saveChequePdf({bytes:Array.from(bytes),name:`cheque-${tracking.number.replace(/[^a-zA-Z0-9_-]/g,"_")||"output"}.pdf`});
+          if(!result.saved){notify("Save cancelled. Print preview was not opened.");return;}
+        }
         await window.printflow.printPdf(Array.from(bytes));
         notify(
           "Print preview opened. Select the correct paper size and Actual size / 100%.",
         );
       } else {
+        if(!test&&window.printflow?.saveChequePdf){const result=await window.printflow.saveChequePdf({bytes:Array.from(bytes),name:`cheque-${tracking.number.replace(/[^a-zA-Z0-9_-]/g,"_")||"output"}.pdf`});notify(result.saved?"Cheque PDF saved on this computer.":"Save cancelled. No PDF file was saved.");return;}
         downloadFile(
           new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
           test ? "cheque-alignment-test.pdf" : "cheque-text-overlay.pdf",
@@ -384,6 +392,7 @@ export default function ChequeStudio({
       </div>
       <div className={`cheque-workspace ${advanced ? "has-advanced" : ""}`}>
         <aside className="cheque-panel">
+          <SavedChequeDrafts layout={layout} details={details} tracking={tracking} notify={notify} onLoad={d=>{setLayout(d.layout);setDetails(d.details);setTracking({...d.tracking,reason:""});setBackground("");setTested(false);setReviewedKey("");setPreview(null);setShowGuide(false);}}/>
           <ScanAlign
             key={`${layout.bank}-${layout.width}-${layout.height}`}
             layout={layout}
@@ -741,6 +750,8 @@ export default function ChequeStudio({
               >
                 <Download size={16} /> Export cheque overlay
               </button>
+              <small>Export cheque overlay saves the printable PDF locally. Desktop: choose the folder and filename. Browser: use your browser’s download folder. The cheque image/background is excluded.</small>
+              {window.printflow?.printPdf&&<label className="cheque-check"><input aria-label="Save local cheque PDF before printing" type="checkbox" checked={saveWithPrint} onChange={e=>setSaveWithPrint(e.target.checked)}/> Save a local PDF copy before opening print preview</label>}
               <button
                 disabled={!!error || busy || !tested || !reviewed}
                 onClick={() => void output(false, true)}

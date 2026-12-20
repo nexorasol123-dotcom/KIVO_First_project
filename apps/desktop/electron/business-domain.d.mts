@@ -31,6 +31,8 @@ export interface BusinessDocument {
   discountCents: number;
   payments: Payment[];
   sourceQuotation?: string;
+  sourceJob?: string;
+  jobSpecs?: { paper: string; size: string; finishing: string; notes: string };
   createdAt: string;
 }
 export interface ChequeEvent {
@@ -59,6 +61,17 @@ export interface BusinessState {
   documents: BusinessDocument[];
   cheques: ChequeRecord[];
   payees: string[];
+  chequeDrafts?: ChequeDraft[];
+  jobs?: import("./job-domain.mjs").PrintJobRecord[];
+}
+export interface ChequeDraft {
+  id: string;
+  name: string;
+  layout: import("../src/features/cheques/model").ChequeLayout;
+  details: import("../src/features/cheques/model").ChequeDetails;
+  tracking: { number: string; account: string; operator: string };
+  createdAt: string;
+  savedAt: string;
 }
 export interface BusinessCommand {
   op: string;

@@ -27,7 +27,7 @@ export default function BackupCentre() {
       );
       if (safety) setRecovery(b.checksum);
       setMessage(
-        `Backup prepared: ${b.payload.designs.length} design projects, ${b.payload.business.documents.length} documents, ${b.payload.business.cheques.length} cheques. Save the downloaded file before continuing.`,
+        `Backup prepared: ${b.payload.designs.length} design projects, ${b.payload.business.documents.length} documents, ${(b.payload.business.jobs || []).length} job cards, ${b.payload.business.cheques.length} register entries and ${(b.payload.business.chequeDrafts || []).length} cheque drafts. Save the downloaded file before continuing.`,
       );
     } catch (e) {
       setError(String((e as Error).message));
@@ -77,6 +77,7 @@ export default function BackupCentre() {
             Includes saved promotion/calendar projects and their embedded
             images, certificate designs/autosave, cheque layouts, brand kit,
             appearance preferences, quotations, invoices, payments, cheque
+            history, saved cheque drafts, job cards, artwork snapshots/approval
             history and payee favourites.
           </p>
           <button
@@ -119,6 +120,16 @@ export default function BackupCentre() {
                 {new Date(staged.createdAt).toLocaleString()}
               </span>
               <div className="backup-summary">
+                <div>
+                  <strong>{(staged.payload.business.jobs || []).length}</strong>
+                  <small>Job cards & artwork</small>
+                </div>
+                <div>
+                  <strong>
+                    {(staged.payload.business.chequeDrafts || []).length}
+                  </strong>
+                  <small>Saved cheque drafts</small>
+                </div>
                 <div>
                   <strong>{staged.payload.designs.length}</strong>
                   <small>Design projects</small>
