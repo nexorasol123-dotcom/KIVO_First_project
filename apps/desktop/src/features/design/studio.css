@@ -12,6 +12,45 @@
   color: var(--text);
   font-family: Arial, "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif;
 }
+.promotion-pro-tools {
+  min-width: 0;
+}
+.pro-button-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+.pro-swatches {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.pro-swatches button {
+  width: 34px;
+  height: 34px;
+  font-size: 21px;
+  border-width: 2px;
+  border-radius: 50%;
+  padding: 0;
+}
+.promotion-pro-tools ul {
+  padding-left: 17px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.promotion-pro-tools > details > p {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.promotion-pro-tools label {
+  margin: 8px 0;
+}
+.promotion-pro-tools input[type="checkbox"] {
+  margin-right: 6px;
+}
 .design-studio button {
   display: inline-flex;
   align-items: center;
@@ -640,4 +679,75 @@
   .studio-canvas-hint {
     font-size: 9px;
   }
+}
+.caption-choice-studio,
+.promotion-looks {
+  display: grid;
+  gap: 12px;
+}
+.promotion-feature-heading {
+  display: grid;
+  gap: 7px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #211947, #503599);
+  color: #fff;
+}
+.promotion-feature-heading span {
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  color: #d9c7ff;
+}
+.promotion-feature-heading strong {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.promotion-feature-heading small {
+  color: #e8defa !important;
+}
+.caption-choice {
+  padding: 14px;
+  border: 1px solid #ddd7ee;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff, #f7f4ff);
+  min-width: 0;
+}
+.caption-choice.is-selected {
+  border: 2px solid #7754df;
+  background: #f1ebff;
+}
+.caption-choice header {
+  display: grid;
+  gap: 5px;
+}
+.caption-choice p {
+  white-space: pre-wrap;
+  max-height: 260px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #302a42;
+}
+.caption-choice button {
+  width: 100%;
+}
+.campaign-look-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.campaign-look-grid button {
+  display: grid;
+  gap: 8px;
+  font-size: 12px !important;
+  padding: 8px !important;
+}
+.campaign-look-grid button span {
+  display: block;
+  height: 48px;
+  width: 100%;
+  border-radius: 9px;
+}
+.promotion-looks > strong {
+  font-size: 13px;
 }

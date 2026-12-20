@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { DesignViewport } from "./DesignViewport";
 import { DesignArtwork } from "./Artwork";
+import { PromotionTools, AdvancedNodeControls } from "./PromotionTools";
 import {
   blank,
   discount,
@@ -35,6 +36,8 @@ import { calendarTemplate, promotionTemplate, templateList } from "./templates";
 import { deleteProject, loadProjects, saveProject } from "./storage";
 import { exportDesign, downloadFile } from "./export";
 import { generateCaption, tones } from "./captions";
+import { CaptionChoices } from "./CaptionChoices";
+import { PromotionLooks } from "./PromotionLooks";
 import { BackgroundEditor } from "./BackgroundEditor";
 import { parseHolidays } from "./calendar";
 import type { ElementLayout } from "../certificates/layout";
@@ -404,6 +407,44 @@ export default function DesignStudio({
     }));
     setSelected(null);
   }
+  function duplicateSelection() {
+    const chosen = multi.length ? multi : selected ? [selected] : [];
+    const copies = nodes
+      .filter((n) => chosen.includes(n.id) && !n.locked)
+      .map((n) => ({
+        ...n,
+        id: uid(),
+        x: n.x + 24,
+        y: n.y + 24,
+        group: undefined,
+        name: `${n.name.slice(0, 74)} copy`,
+      }));
+    if (!copies.length) return;
+    change((d) => ({
+      ...d,
+      pages: d.pages.map((p, i) =>
+        i === page ? { ...p, nodes: [...p.nodes, ...copies] } : p,
+      ),
+    }));
+    setMulti(copies.map((n) => n.id));
+    setSelected(copies[0].id);
+  }
+  function deleteSelection() {
+    const chosen = multi.length ? multi : selected ? [selected] : [];
+    change((d) => ({
+      ...d,
+      pages: d.pages.map((p, i) =>
+        i === page
+          ? {
+              ...p,
+              nodes: p.nodes.filter((n) => !chosen.includes(n.id) || n.locked),
+            }
+          : p,
+      ),
+    }));
+    setMulti([]);
+    setSelected(null);
+  }
   async function uploadImage(file: File) {
     setBusy("Reading image…");
     setIssue("");
@@ -543,6 +584,29 @@ export default function DesignStudio({
       className="design-studio"
       data-studio={kind}
       onKeyDown={(e) => {
+        if (
+          !editing ||
+          busy ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(
+            (e.target as HTMLElement).tagName,
+          ) ||
+          (e.target as HTMLElement).isContentEditable
+        )
+          return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+          e.preventDefault();
+          duplicateSelection();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+          e.preventDefault();
+          setMulti(
+            nodes.filter((n) => !n.locked && !n.hidden).map((n) => n.id),
+          );
+        }
+        if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          deleteSelection();
+        }
         if (
           (e.ctrlKey || e.metaKey) &&
           !["INPUT", "TEXTAREA", "SELECT"].includes(
@@ -719,8 +783,33 @@ export default function DesignStudio({
       ) : (
         <>
           <div className="studio-toolbar">
+            <button
+              title="Ctrl+A · unlocked visible layers"
+              onClick={() =>
+                setMulti(
+                  nodes.filter((n) => !n.locked && !n.hidden).map((n) => n.id),
+                )
+              }
+            >
+              Select all layers
+            </button>
+            <button
+              disabled={!multi.length && !selected}
+              title="Ctrl+D"
+              onClick={duplicateSelection}
+            >
+              Duplicate selection
+            </button>
+            <button
+              disabled={!multi.length && !selected}
+              title="Delete · locked layers stay fixed"
+              onClick={deleteSelection}
+            >
+              Delete selection
+            </button>
             <input
               className="project-name"
+              style={{ width: 190, flex: "1 1 190px", maxWidth: 320 }}
               aria-label="Design name"
               value={doc.name}
               maxLength={100}
@@ -1025,6 +1114,18 @@ export default function DesignStudio({
             </section>
             <aside className="studio-properties">
               <h3>{current ? current.name : "Canvas & export"}</h3>
+              {kind === "promotion" && (
+                <PromotionLooks doc={doc} page={page} onChange={change} />
+              )}
+              {kind === "promotion" && (
+                <PromotionTools
+                  doc={doc}
+                  page={page}
+                  ids={multi.length ? multi : selected ? [selected] : []}
+                  onChange={change}
+                  notify={notify}
+                />
+              )}
               {current && (
                 <section>
                   <label>
@@ -1060,6 +1161,10 @@ export default function DesignStudio({
                     </label>
                   </div>
                   <fieldset disabled={current.locked}>
+                    <AdvancedNodeControls
+                      node={current}
+                      onPatch={(p) => patch(current.id, p)}
+                    />
                     {current.type === "text" && (
                       <label>
                         Text
@@ -1560,10 +1665,9 @@ export default function DesignStudio({
                           ),
                         }));
                       }
-                      void captions();
                     }}
                   >
-                    Apply facts & generate captions
+                    Apply facts to poster
                   </button>
                   <label>
                     Tone
@@ -1593,12 +1697,18 @@ export default function DesignStudio({
                     Include emojis
                   </label>
                   <button disabled={!!busy} onClick={() => void captions()}>
-                    Generate / regenerate
+                    Generate single custom-tone caption
                   </button>
                   <small>
                     {captionSource ||
                       "Uses your local Ollama model when available, otherwise fact-based offline captions."}
                   </small>
+                  <CaptionChoices
+                    facts={doc.facts}
+                    emoji={emoji}
+                    model={ollamaModel}
+                    onSelect={(text) => set({ captions: text })}
+                  />
                   <label>
                     Editable captions
                     <textarea

@@ -1,5 +1,7 @@
 # Dependency notes
 
+Job Workspace adds qrcode 1.5.4 (MIT, https://github.com/soldair/node-qrcode) and jsqr 1.4.0 (Apache-2.0, https://github.com/cozmo/jsQR). QR rendering and image decoding run locally. Unmodified upstream licence files are bundled in public/legal. @types/qrcode is development-only. Preserve installed dependencies' notices when packaging.
+
 The studio expansion adds **onnxruntime-web 1.24.3 (MIT)** and bundles unchanged **U²-Net small weights (Apache-2.0)** from rembg's distribution. Runtime WASM/MJS and MIT/third-party notices ship in public/runtime; the model, Apache license and origin/hash notice ship in public/models. Source/license references: https://github.com/microsoft/onnxruntime/tree/v1.24.3 , https://github.com/xuebinqin/U-2-Net and https://github.com/danielgatis/rembg . The model hash is pinned in docs/design-studios.md. Runtime files must be updated together with the npm version if upgrading.
 
 Noto Sans Tamil variable font is unmodified from https://github.com/google/fonts/tree/main/ofl/notosanstamil (SIL OFL 1.1). Its copyright/license accompanies the source font and ships in public/legal. No mandatory Ollama model is distributed; operators choose/install a locally licensed model themselves. All template artwork is original SVG code. AGPL background-removal packages and restricted commercial-use model weights are not dependencies.

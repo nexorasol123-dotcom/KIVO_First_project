@@ -1,0 +1,595 @@
+.cheque-studio {
+  --cq-green: #146b51;
+  --cq-border: #dce6e0;
+  padding: 28px;
+  background: #f3f6f3;
+  min-height: 100vh;
+  color: #223c32;
+  font-family: Arial, sans-serif;
+}
+.cheque-top,
+.cheque-top a,
+.cheque-top button,
+.cheque-eyebrow,
+.cheque-actions button,
+.cheque-panel button,
+.cheque-print-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cheque-top {
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+.cheque-top a {
+  color: #365a4c;
+  text-decoration: none;
+}
+.cheque-top > span {
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  color: #718b7e;
+}
+.cheque-studio button {
+  border: 1px solid var(--cq-border);
+  background: #fff;
+  color: #28523f;
+  border-radius: 10px;
+  padding: 11px 14px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cheque-studio button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cheque-studio button:hover:not(:disabled) {
+  border-color: #58917a;
+}
+.cheque-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 35px;
+  background: linear-gradient(120deg, #092c25, #175841 65%, #35765b);
+  border-radius: 24px;
+  padding: 32px 38px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.cheque-eyebrow {
+  color: #a3d7b9;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.cheque-hero h1 {
+  font-size: 42px;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -1.6px;
+  margin: 16px 0;
+}
+.cheque-hero em {
+  font-family: Georgia, serif;
+  color: #d4e9bc;
+  font-weight: 400;
+}
+.cheque-hero p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #c4dacd;
+}
+.cheque-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 20px;
+}
+.cheque-pills span {
+  font-size: 10px;
+  padding: 8px 10px;
+  border: 1px solid #ffffff30;
+  border-radius: 24px;
+}
+.cheque-hero-note {
+  max-width: 260px;
+  align-self: center;
+  background: #ffffff0c;
+  border: 1px solid #ffffff24;
+  border-radius: 16px;
+  padding: 22px;
+  display: grid;
+  gap: 9px;
+}
+.cheque-hero-note small {
+  font-size: 11px;
+  color: #aacbb7;
+  line-height: 1.6;
+}
+.cheque-workspace {
+  display: grid;
+  grid-template-columns: 265px minmax(340px, 1fr) 260px;
+  gap: 18px;
+  margin-top: 22px;
+  align-items: start;
+}
+.cheque-panel,
+.cheque-preview-panel {
+  background: white;
+  border: 1px solid var(--cq-border);
+  border-radius: 17px;
+  padding: 20px;
+  min-width: 0;
+}
+.cheque-panel {
+  display: grid;
+  gap: 14px;
+}
+.cheque-studio h2 {
+  font-size: 16px;
+  margin: 0 0 9px;
+}
+.cheque-panel h2 span {
+  display: inline-flex;
+  background: #eaf3ec;
+  color: #337255;
+  border-radius: 8px;
+  padding: 7px;
+  margin-right: 7px;
+  font-size: 11px;
+}
+.cheque-studio label {
+  display: grid;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #526e60;
+}
+.cheque-studio input:not([type="checkbox"]),
+.cheque-studio select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--cq-border);
+  border-radius: 8px;
+  padding: 10px;
+  background: #fbfdfb;
+  color: #273d31;
+  font: 12px Arial;
+  box-sizing: border-box;
+}
+.cheque-studio input:focus,
+.cheque-studio select:focus {
+  outline: 2px solid #99cdb3;
+  outline-offset: 1px;
+}
+.cheque-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cheque-studio small,
+.cheque-studio details p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #789080;
+}
+.cheque-studio .cheque-check {
+  display: flex;
+  align-items: center;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.cheque-check input {
+  accent-color: var(--cq-green);
+  flex-shrink: 0;
+}
+.cheque-words {
+  background: #f0f6ec;
+  border: 1px solid #e2ebdc;
+  border-radius: 12px;
+  padding: 15px;
+}
+.cheque-words span,
+.cheque-preview-heading span {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #7a967e;
+}
+.cheque-words p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 9px 0 0;
+}
+.cheque-preview-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.cheque-preview-heading h2 {
+  margin-top: 8px;
+}
+.cheque-preview-wrap {
+  margin-top: 25px;
+  border-radius: 12px;
+  background: repeating-linear-gradient(
+    45deg,
+    #eef2ed,
+    #eef2ed 8px,
+    #e9eee8 8px,
+    #e9eee8 16px
+  );
+  padding: 22px 12px;
+  overflow: auto;
+}
+.cheque-preview-wrap svg {
+  width: 100%;
+  min-width: 330px;
+  box-shadow: 0 10px 18px #183e2520;
+  display: block;
+}
+.cheque-preview-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+  color: #8a9b8d;
+  padding: 14px 0;
+}
+.cheque-print-card {
+  margin-top: 20px;
+  padding: 20px;
+  background: #f7faf7;
+  border: 1px solid #e2ebe2;
+  border-radius: 13px;
+}
+.cheque-print-card h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.cheque-print-card p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #778b7c;
+}
+.cheque-actions {
+  display: grid;
+  gap: 12px;
+}
+.cheque-primary {
+  background: var(--cq-green) !important;
+  color: #fff !important;
+  border-color: var(--cq-green) !important;
+}
+.cheque-printer-note {
+  font-size: 11px;
+  color: #819184;
+  line-height: 1.8;
+  margin: 20px 0 0;
+}
+.cheque-alert {
+  border: 1px solid #edd4a6;
+  color: #8c5926;
+  background: #fff9ec;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 12px;
+  border-radius: 10px;
+}
+.cheque-panel h3 {
+  display: flex;
+  gap: 7px;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.cheque-studio details {
+  border-top: 1px solid var(--cq-border);
+  padding-top: 12px;
+}
+.cheque-studio summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.cheque-studio details button {
+  margin-top: 8px;
+  width: 100%;
+}
+@media (min-width: 1700px) {
+  .cheque-workspace {
+    grid-template-columns: 300px minmax(400px, 1fr) 290px;
+  }
+}
+@media (max-width: 1200px) {
+  .cheque-workspace {
+    grid-template-columns: 260px minmax(320px, 1fr);
+  }
+  .cheque-workspace > .cheque-panel:last-child {
+    grid-column: 1/-1;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .cheque-hero-note {
+    max-width: 210px;
+  }
+}
+@media (max-width: 800px) {
+  .cheque-studio {
+    padding: 15px;
+  }
+  .cheque-hero {
+    padding: 25px;
+    display: block;
+  }
+  .cheque-hero-note {
+    display: none;
+  }
+  .cheque-workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  .cheque-workspace > * {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .cheque-workspace > .cheque-panel:last-child {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .cheque-top > span {
+    display: none;
+  }
+  .cheque-hero h1 {
+    font-size: 34px;
+  }
+}
+.cheque-template-library {
+  margin: 24px 0;
+  background: #fff;
+  border: 1px solid var(--cq-border);
+  border-radius: 18px;
+  padding: 24px;
+}
+.cheque-template-library > div > span {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: #829487;
+}
+.cheque-template-library h2 {
+  margin: 9px 0;
+  font-size: 20px;
+}
+.cheque-template-library p {
+  color: #7d8f82;
+  font-size: 12px;
+}
+.cheque-bank-cards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+.cheque-bank-cards button {
+  padding: 9px;
+  text-align: left;
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  background: #fbfcfa;
+}
+.cheque-bank-cards button.selected {
+  border: 2px solid #358965;
+  background: #eff7ef;
+  box-shadow: 0 4px 12px #2d755312;
+}
+.cheque-bank-cards svg {
+  width: 100%;
+  box-shadow: 0 2px 7px #12332114;
+}
+.cheque-bank-cards strong {
+  font-size: 12px;
+}
+.cheque-bank-cards small {
+  font-size: 9px;
+}
+.cheque-workflow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 22px 0 0;
+}
+.cheque-workflow > span {
+  border-radius: 24px;
+  padding: 10px 14px;
+  background: #e8eee7;
+  color: #6a826e;
+  font-size: 12px;
+}
+.cheque-workflow > span.active {
+  background: #196749;
+  color: #fff;
+}
+.cheque-workflow > button {
+  margin-left: auto;
+}
+.cheque-workspace:not(.has-advanced) {
+  grid-template-columns: 290px minmax(350px, 1fr);
+}
+.cheque-panel[hidden] {
+  display: none !important;
+}
+.cheque-preview-wrap {
+  padding: 36px 26px;
+}
+.cheque-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #102b24b8;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  backdrop-filter: blur(5px);
+}
+.cheque-review-modal {
+  background: #fff;
+  border-radius: 20px;
+  width: min(1050px, 95vw);
+  max-height: 94vh;
+  overflow: auto;
+  box-shadow: 0 30px 80px #061b3a44;
+  padding: 24px;
+  box-sizing: border-box;
+}
+.cheque-review-modal header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.cheque-review-modal header span {
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  color: #629374;
+}
+.cheque-review-modal h2 {
+  margin-top: 8px;
+  font-size: 22px;
+}
+.cheque-review-modal p {
+  font-size: 12px;
+  color: #738475;
+  line-height: 1.7;
+}
+.cheque-review-summary {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+  padding: 18px;
+  margin: 15px 0;
+  border-radius: 12px;
+  background: #eff6ed;
+}
+.cheque-review-summary > div {
+  display: grid;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.cheque-review-summary strong {
+  font-size: 14px;
+}
+.cheque-review-modal iframe {
+  width: 100%;
+  height: 390px;
+  border: 1px solid #dbe5dd;
+  border-radius: 10px;
+  background: #f4f6f2;
+}
+.cheque-review-modal footer {
+  display: flex;
+  gap: 25px;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 18px;
+}
+.cheque-review-modal footer small {
+  max-width: 500px;
+}
+@media (max-width: 1200px) {
+  .cheque-bank-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cheque-workspace:not(.has-advanced) {
+    grid-template-columns: 260px minmax(320px, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .cheque-bank-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cheque-template-library {
+    padding: 16px;
+  }
+  .cheque-workflow > button {
+    margin: 0;
+  }
+  .cheque-preview-wrap {
+    padding: 22px 10px;
+  }
+  .cheque-modal-backdrop {
+    padding: 8px;
+  }
+  .cheque-review-modal {
+    padding: 16px;
+    width: 100%;
+  }
+  .cheque-review-summary {
+    grid-template-columns: 1fr;
+  }
+  .cheque-review-modal footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cheque-review-modal iframe {
+    height: 300px;
+  }
+}
+.cheque-native-preview {
+  border: 1px solid #d8e3da;
+  background: #e9eee8;
+  padding: 14px;
+  border-radius: 12px;
+  max-height: 430px;
+  overflow: auto;
+}
+.cheque-native-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 3px 15px #12382118;
+}
+.cheque-preview-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+.cheque-preview-tabs button[aria-pressed="true"] {
+  background: #166748;
+  color: #fff;
+  border-color: #166748;
+}
+.cheque-studio {
+  font-family: Arial, "Noto Sans Sinhala", sans-serif;
+}
+.cheque-review-modal > div > small {
+  display: block;
+  margin-top: 9px;
+}
+.cheque-calibration-wizard {
+  border: 1px solid #dce9de;
+  border-radius: 12px;
+  background: #f2f8ef;
+  padding: 14px;
+  display: grid;
+  gap: 11px;
+}
+.cheque-calibration-wizard > strong {
+  font-size: 13px;
+}
+.cheque-calibration-wizard > p {
+  font-size: 11px;
+  color: #627e6a;
+  line-height: 1.7;
+  margin: 0;
+}
+.cheque-calibration-wizard [role="status"] {
+  padding: 10px;
+  background: #fff;
+  border-radius: 8px;
+  color: #375c42;
+}
+.cheque-draft-centre{padding:15px;border:1px solid var(--cq-border);border-radius:14px;background:var(--soft);display:grid;gap:12px}.cheque-draft-centre header{display:grid;gap:9px}.cheque-draft-centre header>span{display:flex;gap:7px;align-items:center;letter-spacing:.08em;font-size:9px;color:var(--cq-green)}.cheque-draft-centre header>strong{font-size:16px;line-height:1.4}.cheque-draft-actions{display:flex;gap:7px;flex-wrap:wrap}.cheque-draft-actions button{display:inline-flex;align-items:center;gap:6px}.cheque-draft-item{border:1px solid var(--cq-border);background:var(--surface);border-radius:10px;padding:12px;margin:10px 0;display:grid;gap:9px;overflow-wrap:anywhere}.cheque-draft-item.active{border-color:var(--cq-green)}.cheque-draft-item>strong{font-size:12px}.cheque-draft-item>div>button{margin-top:7px}

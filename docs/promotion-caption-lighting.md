@@ -1,0 +1,7 @@
+# Promotion caption choices and art direction
+
+Generate 3 caption options in Offer facts & bilingual captions. Bold Sale, Premium Story and Friendly Social each provide English and Sinhala copy. Choose Use this caption to place the result in the existing editable caption field; copy and TXT export use that selected text. Local Ollama is optional; offline options remain available. Generated options are session previews, and only selected/edited text is saved in the existing document captions field. Regenerate after changing offer facts. No saved document schema change.
+
+Art direction offers four editable campaign colourways and five photo treatments inspired by dark amber sales, clean orange retail, navy/yellow offers and blush beauty posters. Colourways change canvas colours and unlocked text/shapes on the active page; lighting affects unlocked images on that page. Existing photo sliders provide manual brightness, contrast and saturation. Undo restores previous edits. Existing layer gradients, shadows and glow remain editable. These controls adjust existing artwork; they do not reconstruct the supplied reference posters or generate product photographs.
+
+Photo treatments use existing SVG filter properties shared by preview and export, and persist in existing node fields. Original image data is preserved. Review text contrast after palette changes, especially on shapes. All captions require operator review before publishing; user-supplied product/description text is preserved rather than automatically translated by the offline fallback.

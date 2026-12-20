@@ -155,6 +155,12 @@ declare global {
   interface Window {
     printflow?: {
       readDashboard: () => Promise<Snapshot>;
+      readBusiness?: () => Promise<
+        import("../electron/business-domain.mjs").BusinessState
+      >;
+      businessCommand?: (
+        command: import("../electron/business-domain.mjs").BusinessCommand,
+      ) => Promise<import("../electron/business-domain.mjs").BusinessState>;
       readModel?: () => Promise<number[]>;
       readRuntime?: () => Promise<number[]>;
       generateCaption?: (request: {
@@ -164,6 +170,9 @@ declare global {
         model: string;
       }) => Promise<string>;
       printPdf?: (bytes: number[]) => Promise<void>;
+      saveChequePdf?: (request:{bytes:number[];name:string})=>Promise<{saved:boolean}>;
+      startJobCamera?:()=>Promise<boolean>;
+      stopJobCamera?:()=>Promise<boolean>;
     };
   }
 }

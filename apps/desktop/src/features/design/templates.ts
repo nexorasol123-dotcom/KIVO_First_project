@@ -6,6 +6,7 @@ import {
   type DesignNode,
   type StudioKind,
 } from "./model";
+import { premiumPromotion, premiumPromotions } from "./promotionTemplates";
 const promotions = [
   [
     "Electric flash",
@@ -114,13 +115,21 @@ const calendarCategories = [
 ];
 export const templateList = (kind: StudioKind) =>
   kind === "promotion"
-    ? promotions.map((p, i) => ({ id: i, name: p[0], category: p[1] }))
+    ? [
+        ...promotions.map((p, i) => ({ id: i, name: p[0], category: p[1] })),
+        ...premiumPromotions.map((p, i) => ({
+          id: i + 10,
+          name: p.name,
+          category: p.category,
+        })),
+      ]
     : calendarNames.map((name, i) => ({
         id: i,
         name,
         category: calendarCategories[i],
       }));
 export function promotionTemplate(index: number): DesignDocument {
+  if (index >= 10) return premiumPromotion(index - 10);
   const [name, category, bg, accent, heading, kicker] = promotions[index];
   const d = blank("promotion");
   d.name = name;

@@ -2,6 +2,9 @@ const { app, BrowserWindow, ipcMain, dialog, session } = require("electron");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { openDatabase } = require("./database.cjs");
+const { openBusinessStore } = require("./business-store.cjs");
+const {saveChequePdf}=require('./cheque-save.cjs');
+const {createJobCameraPolicy}=require('./job-camera-policy.cjs');
 const { readFile, writeFile, unlink } = require("node:fs/promises");
 const { randomUUID } = require("node:crypto");
 let database;
@@ -36,9 +39,6 @@ async function createWindow() {
 }
 app.whenReady().then(async () => {
   try {
-    session.defaultSession.setPermissionRequestHandler(
-      (_contents, _permission, callback) => callback(false),
-    );
     database = await openDatabase(app.getPath("userData"));
     const expected = pathToFileURL(
       path.join(__dirname, "../dist/index.html"),
@@ -50,6 +50,14 @@ app.whenReady().then(async () => {
       )
         throw new Error("Untrusted studio request");
     }
+    const jobCamera=createJobCameraPolicy(expected), cameraContents=new WeakSet();
+    session.defaultSession.setPermissionCheckHandler((contents,permission,_origin,details)=>jobCamera.check(contents,permission,details));
+    session.defaultSession.setPermissionRequestHandler((contents,permission,callback,details)=>callback(jobCamera.request(contents,permission,details)));
+    ipcMain.handle('jobs:camera-start',event=>{trusted(event);const result=jobCamera.arm(event.sender);if(!cameraContents.has(event.sender)){cameraContents.add(event.sender);event.sender.once('destroyed',()=>jobCamera.revoke(event.sender));}return result;});
+    ipcMain.handle('jobs:camera-stop',event=>{trusted(event);jobCamera.revoke(event.sender);return true;});
+    const business=await openBusinessStore(app.getPath("userData"));
+    ipcMain.handle("business:read",event=>{trusted(event);return business.read();});
+    ipcMain.handle("business:command",(event,command)=>{trusted(event);if(JSON.stringify(command||{}).length>12000000)throw Error("Business request too large");return business.command(command);});
     ipcMain.handle("design:model", async (event) => {
       trusted(event);
       return new Uint8Array(
@@ -129,6 +137,7 @@ app.whenReady().then(async () => {
         throw new Error("Invalid local caption response");
       return data.response;
     });
+    ipcMain.handle('cheque:save-pdf',async(event,request)=>{trusted(event);return saveChequePdf(dialog,BrowserWindow.fromWebContents(event.sender),request);});
     ipcMain.handle("design:print-preview", async (event, bytes) => {
       trusted(event);
       if (
