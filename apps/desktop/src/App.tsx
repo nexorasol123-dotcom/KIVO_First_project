@@ -36,6 +36,7 @@ import {
   Printer,
   RefreshCw,
   Search,
+  ShoppingCart,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -64,7 +65,9 @@ const CertificateStudio = lazy(
 
 const DesignStudio = lazy(() => import("./features/design/DesignStudio"));
 const TicketStudio = lazy(() => import("./features/tickets/TicketStudio"));
+const PosStudio = lazy(() => import("./features/pos/PosStudio"));
 const routes: Record<string, string> = {
+  "#pos": "Point of Sale",
   "#tickets": "Ticket Studio",
   "#numbering": "Numbering Studio",
   "#labels": "Label Studio",
@@ -77,6 +80,7 @@ const navigation = [
     label: "WORKSPACE",
     items: [
       ["Dashboard", LayoutDashboard],
+      ["Point of Sale", ShoppingCart],
       ["Orders", ClipboardList],
       ["Print queue", Printer],
       ["Customers", Users],
@@ -113,6 +117,7 @@ const navigation = [
 
 export default function App() {
   const [page, setPage] = useState(routes[window.location.hash] || "Dashboard");
+  const [posVisited, setPosVisited] = useState(window.location.hash === "#pos");
   const [ticketVisited, setTicketVisited] = useState(window.location.hash === "#tickets");
   const [studioVisited, setStudioVisited] = useState(
     window.location.hash === "#certificates",
@@ -125,6 +130,7 @@ export default function App() {
       setPage(routes[window.location.hash] || "Dashboard");
       if (window.location.hash === "#certificates") setStudioVisited(true);
       if (window.location.hash === "#tickets") setTicketVisited(true);
+      if (window.location.hash === "#pos") setPosVisited(true);
       setSearch("");
     };
     window.addEventListener("hashchange", sync);
@@ -242,6 +248,7 @@ export default function App() {
       setSearch("");
       if (name === "Certificate Studio") setStudioVisited(true);
       if (name === "Ticket Studio") setTicketVisited(true);
+      if (name === "Point of Sale") setPosVisited(true);
       window.location.hash =
         Object.entries(routes).find(([, value]) => value === name)?.[0] ||
         "#dashboard";
@@ -325,7 +332,7 @@ export default function App() {
             </span>
           </div>
           <div className="top-actions">
-            {page !== "Numbering Studio" && page !== "Label Studio" && (
+            {page !== "Numbering Studio" && page !== "Label Studio" && page !== "Point of Sale" && (
               <label className="search">
                 <Search size={16} />
                 <input
@@ -871,6 +878,13 @@ export default function App() {
         <main hidden={page !== "Numbering Studio"}>
           <NumberingStudio />
         </main>
+        <div hidden={page !== "Point of Sale"}>
+          {posVisited && (
+            <Suspense fallback={<p className="empty-state">Opening POS…</p>}>
+              <PosStudio onSale={() => void load()} />
+            </Suspense>
+          )}
+        </div>
         <main hidden={page !== "Label Studio"}>
           <LabelStudio />
         </main>

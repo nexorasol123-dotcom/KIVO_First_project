@@ -3,6 +3,7 @@ const { drizzle } = require("drizzle-orm/sql-js");
 const { sqliteTable, text, integer, real } = require("drizzle-orm/sqlite-core");
 const fs = require("node:fs");
 const path = require("node:path");
+const { schema, createPos } = require("./pos.cjs");
 const orders = sqliteTable("orders", {
   id: text("id").primaryKey(),
   customer: text("customer_name").notNull(),
@@ -35,12 +36,12 @@ async function openDatabase(directory) {
   const SQL = await initSqlJs({
     locateFile: (name) => require.resolve(`sql.js/dist/${name}`),
   });
-  const sqlite = fs.existsSync(file)
+  let sqlite = fs.existsSync(file)
     ? new SQL.Database(fs.readFileSync(file))
     : new SQL.Database();
   sqlite.run("PRAGMA foreign_keys = ON");
   const version = sqlite.exec("PRAGMA user_version")[0].values[0][0];
-  if (version > 1)
+  if (version > 2)
     throw new Error("Database created by a newer PrintFlow version");
   if (version === 0) {
     sqlite.run(`BEGIN;
@@ -52,12 +53,38 @@ async function openDatabase(directory) {
       CREATE INDEX payments_paid_at ON payments(paid_at);
       PRAGMA user_version = 1;
       COMMIT;`);
+  }
+  function persist() {
     const temporary = `${file}.tmp`;
     fs.writeFileSync(temporary, sqlite.export());
     fs.renameSync(temporary, file);
   }
-  const db = drizzle(sqlite);
+  if (version < 2) {
+    sqlite.run(`BEGIN; ${schema} PRAGMA user_version = 2; COMMIT;`);
+    persist();
+  }
+  sqlite.run("PRAGMA foreign_keys = ON");
+  let db = drizzle(sqlite);
+  function mutate(operation) {
+    const previous = sqlite.export();
+    sqlite.run("PRAGMA foreign_keys = ON");
+    sqlite.run("BEGIN");
+    try {
+      const result = operation(sqlite);
+      sqlite.run("COMMIT");
+      persist();
+      sqlite.run("PRAGMA foreign_keys = ON");
+      return result;
+    } catch (error) {
+      sqlite.close();
+      sqlite = new SQL.Database(previous);
+      sqlite.run("PRAGMA foreign_keys = ON");
+      db = drizzle(sqlite);
+      throw error;
+    }
+  }
   return {
+    pos: createPos(() => sqlite, mutate),
     read: () => ({
       orders: db.select().from(orders).all(),
       payments: db.select().from(payments).all(),

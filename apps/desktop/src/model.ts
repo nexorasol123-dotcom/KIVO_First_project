@@ -1,3 +1,5 @@
+import type { CheckoutRequest, PosSnapshot, ProductRequest, Sale } from "./features/pos/model";
+
 export const statuses = [
   "Draft",
   "Awaiting Operator Approval",
@@ -155,6 +157,10 @@ declare global {
   interface Window {
     printflow?: {
       readDashboard: () => Promise<Snapshot>;
+      readPos?: () => Promise<PosSnapshot>;
+      savePosProduct?: (request: ProductRequest) => Promise<string>;
+      adjustPosStock?: (request: { productId: string; delta: number; reason: string }) => Promise<void>;
+      checkoutPos?: (request: CheckoutRequest) => Promise<Sale>;
       readModel?: () => Promise<number[]>;
       readRuntime?: () => Promise<number[]>;
       generateCaption?: (request: {

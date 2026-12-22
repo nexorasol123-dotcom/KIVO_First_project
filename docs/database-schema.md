@@ -1,4 +1,4 @@
-# Dashboard schema v1
+# Dashboard and POS schema v2
 
 SQLite migration version is tracked with PRAGMA user_version. Schema is created transactionally on startup.
 
@@ -8,3 +8,18 @@ SQLite migration version is tracked with PRAGMA user_version. Schema is created 
 - inquiries: id primary key, customer_name, message, created_at ISO UTC.
 
 Indexes cover order dates and payment dates. All order states are shared TypeScript values. Counts use local calendar boundaries; charts show the last seven local days. Monthly revenue uses the current local month. SQLite is main-process-owned; no renderer SQL endpoint exists. Drizzle definitions are the future integration point for teammates. Later phases own full normalized customer/template/approval schemas and migrations; do not assume this dashboard foundation implements them.
+
+## Point of sale
+
+Version 2 adds POS tables while preserving all version 1 records.
+
+- `pos_products` stores unique case-insensitive SKUs, category, selling price, cost, inventory tracking, on-hand quantity, reorder threshold and active state. Services do not adjust stock.
+- `pos_sales` stores completed transactions, sequential receipt numbers, unique checkout IDs, customer names, date, totals, payment method, tendered amount and change. A matching retry returns the original receipt.
+- `pos_sale_lines` snapshots the product name, SKU, quantity, selling price and cost at checkout, so later catalog edits preserve historical receipts and margins.
+- `pos_stock_movements` records opening quantities, manual adjustments and inventory deductions associated with sales.
+
+POS monetary amounts use integer LKR cents. The main process validates product prices and availability, computes sale totals and records the sale, inventory movement, completed dashboard order and dashboard payment in one transaction. Dashboard payment amounts remain LKR. Writes persist the SQLite image using a temporary file and replacement. Card and bank transfer are recorded external payments. POS provides narrow, trusted IPC endpoints for reading, saving products, adjusting stock and completing checkout.
+
+The desktop application uses a single-instance lock to prevent independent processes from overwriting the local database.
+
+To use the register, launch the desktop application with `npm run desktop` and open **Point of Sale**. Add catalog items in Register or Inventory, enable stock tracking for physical goods, and use the SKU field for keyboard-wedge barcode scanners. Enter quantities, payment and any discount in Register, then complete the sale. The receipt supports an 80 mm PDF download and an operator-approved print preview. Sales and Reports provide date filters and CSV exports.

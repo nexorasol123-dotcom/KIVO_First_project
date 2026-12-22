@@ -10,6 +10,14 @@ if (!app.isPackaged && process.env.PRINTFLOW_SMOKE_TEST === "1")
     "userData",
     path.join(app.getPath("temp"), `printflow-smoke-${process.pid}`),
   );
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on("second-instance", () => {
+  const window = BrowserWindow.getAllWindows()[0];
+  if (window) {
+    if (window.isMinimized()) window.restore();
+    window.focus();
+  }
+});
 async function createWindow() {
   const page = path.join(__dirname, "../dist/index.html");
   const window = new BrowserWindow({
@@ -173,6 +181,22 @@ app.whenReady().then(async () => {
       )
         throw new Error("Untrusted dashboard request");
       return database.read();
+    });
+    ipcMain.handle("pos:read", (event) => {
+      trusted(event);
+      return database.pos.read();
+    });
+    ipcMain.handle("pos:save-product", (event, request) => {
+      trusted(event);
+      return database.pos.saveProduct(request);
+    });
+    ipcMain.handle("pos:adjust-stock", (event, request) => {
+      trusted(event);
+      return database.pos.adjustStock(request);
+    });
+    ipcMain.handle("pos:checkout", (event, request) => {
+      trusted(event);
+      return database.pos.checkout(request);
     });
     await createWindow();
     app.on("activate", () => {
