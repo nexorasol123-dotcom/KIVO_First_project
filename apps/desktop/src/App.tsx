@@ -66,7 +66,13 @@ const CertificateStudio = lazy(
 const DesignStudio = lazy(() => import("./features/design/DesignStudio"));
 const TicketStudio = lazy(() => import("./features/tickets/TicketStudio"));
 const PosStudio = lazy(() => import("./features/pos/PosStudio"));
+const WorkspaceStudio = lazy(() => import("./features/workspace/WorkspaceStudio"));
+const IdCardStudio = lazy(() => import("./features/id-cards/IdCardStudio"));
 const routes: Record<string, string> = {
+  "#orders": "Orders",
+  "#print-queue": "Print queue",
+  "#customers": "Customers",
+  "#id-cards": "ID Card Studio",
   "#pos": "Point of Sale",
   "#tickets": "Ticket Studio",
   "#numbering": "Numbering Studio",
@@ -118,6 +124,7 @@ const navigation = [
 export default function App() {
   const [page, setPage] = useState(routes[window.location.hash] || "Dashboard");
   const [posVisited, setPosVisited] = useState(window.location.hash === "#pos");
+  const [idCardsVisited, setIdCardsVisited] = useState(window.location.hash === "#id-cards");
   const [ticketVisited, setTicketVisited] = useState(window.location.hash === "#tickets");
   const [studioVisited, setStudioVisited] = useState(
     window.location.hash === "#certificates",
@@ -131,6 +138,7 @@ export default function App() {
       if (window.location.hash === "#certificates") setStudioVisited(true);
       if (window.location.hash === "#tickets") setTicketVisited(true);
       if (window.location.hash === "#pos") setPosVisited(true);
+      if (window.location.hash === "#id-cards") setIdCardsVisited(true);
       setSearch("");
     };
     window.addEventListener("hashchange", sync);
@@ -249,6 +257,7 @@ export default function App() {
       if (name === "Certificate Studio") setStudioVisited(true);
       if (name === "Ticket Studio") setTicketVisited(true);
       if (name === "Point of Sale") setPosVisited(true);
+      if (name === "ID Card Studio") setIdCardsVisited(true);
       window.location.hash =
         Object.entries(routes).find(([, value]) => value === name)?.[0] ||
         "#dashboard";
@@ -332,7 +341,7 @@ export default function App() {
             </span>
           </div>
           <div className="top-actions">
-            {page !== "Numbering Studio" && page !== "Label Studio" && page !== "Point of Sale" && (
+            {page !== "Numbering Studio" && page !== "Label Studio" && page !== "Point of Sale" && !["Orders", "Print queue", "Customers", "ID Card Studio"].includes(page) && (
               <label className="search">
                 <Search size={16} />
                 <input
@@ -882,6 +891,18 @@ export default function App() {
           {posVisited && (
             <Suspense fallback={<p className="empty-state">Opening POS…</p>}>
               <PosStudio onSale={() => void load()} />
+            </Suspense>
+          )}
+        </div>
+        {(page === "Orders" || page === "Print queue" || page === "Customers") && (
+          <Suspense fallback={<p className="empty-state">Opening workspace…</p>}>
+            <WorkspaceStudio key={page} page={page} onChanged={() => void load()} navigate={coming} />
+          </Suspense>
+        )}
+        <div hidden={page !== "ID Card Studio"}>
+          {idCardsVisited && (
+            <Suspense fallback={<p className="empty-state">Opening ID Card Studio…</p>}>
+              <IdCardStudio />
             </Suspense>
           )}
         </div>

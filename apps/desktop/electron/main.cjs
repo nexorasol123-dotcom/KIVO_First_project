@@ -198,6 +198,30 @@ app.whenReady().then(async () => {
       trusted(event);
       return database.pos.checkout(request);
     });
+    ipcMain.handle("workspace:read", (event) => {
+      trusted(event);
+      return database.workspace.read();
+    });
+    ipcMain.handle("workspace:save-customer", (event, request) => {
+      trusted(event);
+      return database.workspace.saveCustomer(request);
+    });
+    ipcMain.handle("workspace:save-order", (event, request) => {
+      trusted(event);
+      return database.workspace.saveOrder(request);
+    });
+    ipcMain.handle("workspace:order-action", (event, request) => {
+      trusted(event);
+      return database.workspace.orderAction(request);
+    });
+    ipcMain.handle("workspace:payment", (event, request) => {
+      trusted(event);
+      return database.workspace.recordPayment(request);
+    });
+    ipcMain.handle("workspace:job-action", (event, request) => {
+      trusted(event);
+      return database.workspace.jobAction(request);
+    });
     await createWindow();
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) void createWindow();

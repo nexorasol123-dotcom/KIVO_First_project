@@ -1,0 +1,48 @@
+.workspace-studio .pos-stats { margin-bottom:22px; }
+.workspace-actions { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+.workspace-filters { display:flex; gap:12px; align-items:center; margin-bottom:18px; }
+.workspace-studio .workspace-filters .pos-search { flex:1; max-width:550px; margin:0; }
+.workspace-filters select,.workspace-form select,.workspace-form textarea {
+  background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:inherit;
+}
+.workspace-form { margin-top:20px; }
+.workspace-form textarea { resize:vertical; }
+.workspace-badge { display:inline-flex; padding:5px 8px; border-radius:6px; font-size:10px; font-weight:700; line-height:1.2; white-space:nowrap; background:var(--soft); color:var(--pos-accent); }
+.workspace-completed { background:#dcf8ec; color:#15765a; }
+.workspace-awaiting-operator-approval,.workspace-queued { background:#fff1d9; color:#996014; }
+.workspace-printing,.workspace-submitted { background:#e6f1ff; color:#2767b5; }
+.workspace-cancelled,.workspace-failed { background:#fbe7e7; color:#a23838; }
+.workspace-urgent { color:#b34d1e!important; font-weight:700; }
+.workspace-jobs { display:grid; grid-template-columns:repeat(auto-fill,minmax(275px,1fr)); gap:14px; }
+.workspace-jobs > .pos-empty { grid-column:1/-1; }
+.workspace-job { border:1px solid var(--line); border-radius:11px; padding:18px; background:var(--bg); display:flex; flex-direction:column; gap:9px; }
+.workspace-job-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+.workspace-job h3,.workspace-order-detail h3 { font-size:17px; font-weight:750; }
+.workspace-job p,.workspace-job small,.workspace-muted { color:var(--pos-muted); }
+.workspace-job dl,.workspace-order-detail dl { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); padding:13px 0; margin:0; }
+.workspace-job dl { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.workspace-job dt,.workspace-order-detail dt { color:var(--pos-muted); font-size:11px; }
+.workspace-job dd,.workspace-order-detail dd { margin:4px 0 0; font-weight:650; overflow-wrap:anywhere; }
+.workspace-job-note { border-top:1px solid var(--line); padding-top:11px; min-height:50px; overflow-wrap:anywhere; white-space:pre-wrap; }
+.workspace-job .workspace-actions { margin-top:auto; }
+.workspace-customers { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:11px; }
+.workspace-customers > .pos-empty { grid-column:1/-1; }
+.workspace-customer { display:flex; align-items:center; gap:12px; text-align:left; border:1px solid var(--line); border-radius:10px; width:100%; background:var(--surface); padding:13px; min-width:0; }
+.workspace-customer:hover:not(:disabled) { border-color:var(--pos-accent); background:var(--soft); }
+.workspace-avatar { background:var(--soft); border-radius:10px; color:var(--pos-accent); font-weight:750; display:grid; place-items:center; width:40px; height:40px; flex-shrink:0; }
+.workspace-customer > span:nth-last-child(3) { min-width:0; flex:1; overflow-wrap:anywhere; }
+.workspace-customer strong { display:block; }
+.workspace-customer small { display:block; font-size:11px; color:var(--pos-muted); margin-top:4px; }
+.workspace-customer-summary { text-align:right; color:var(--pos-muted); font-size:12px; margin-left:auto; }
+.workspace-customer-summary b { color:var(--text); }
+.workspace-modal { width:min(590px,100%); }
+.workspace-order-detail { display:flex; flex-direction:column; gap:15px; margin-top:18px; }
+.workspace-order-detail p { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--pos-muted); }
+.workspace-detail-title { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.workspace-finance { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.workspace-finance > div { border:1px solid var(--line); background:var(--bg); border-radius:8px; padding:12px; }
+.workspace-finance span { color:var(--pos-muted); font-size:11px; }
+.workspace-finance strong { display:block; font-size:14px; margin-top:4px; }
+.workspace-payment { display:flex; gap:10px; align-items:end; }
+.workspace-payment label { flex:1; }
+@media (max-width:720px) { .workspace-filters,.workspace-payment { align-items:stretch; flex-direction:column; } .workspace-customers { grid-template-columns:1fr; } }

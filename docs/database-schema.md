@@ -1,4 +1,4 @@
-# Dashboard and POS schema v2
+# Dashboard, POS and workspace schema v3
 
 SQLite migration version is tracked with PRAGMA user_version. Schema is created transactionally on startup.
 
@@ -23,3 +23,13 @@ POS monetary amounts use integer LKR cents. The main process validates product p
 The desktop application uses a single-instance lock to prevent independent processes from overwriting the local database.
 
 To use the register, launch the desktop application with `npm run desktop` and open **Point of Sale**. Add catalog items in Register or Inventory, enable stock tracking for physical goods, and use the SKU field for keyboard-wedge barcode scanners. Enter quantities, payment and any discount in Register, then complete the sale. The receipt supports an 80 mm PDF download and an operator-approved print preview. Sales and Reports provide date filters and CSV exports.
+
+## Orders, customers and production queue
+
+Version 3 adds `customers` (contact profiles), `order_details` (optional customer reference, due date, priority and job instructions), and `job_details` (operator notes and last status update). Existing orders, POS sales, payments and print jobs remain in the original tables. Orders created in the workspace begin as drafts, can be submitted for approval, and create a queued job after explicit operator approval. Production transitions are stored in SQLite and update the related order status. Recorded payments are limited to the outstanding order balance. POS transactions remain viewable through the order register and retain their original receipt records.
+
+The workspace state is exposed through narrow validated IPC methods for reading, saving customers and orders, recording payments and transitioning order or job status. The Print Queue records operator-managed production activity. Physical printing is performed through the operator's print workflow.
+
+## ID Card Studio
+
+Editable ID card projects are stored in the renderer's dedicated IndexedDB database `printflow-id-cards`. A project contains template, orientation, colors, organization, logo, cardholder records, photos and print options. Exports render the same card artwork as the live preview at 300 DPI. Individual PDFs use 85.6 × 54 mm or 54 × 85.6 mm pages. A4 sheet PDFs use centered grids, optional cut marks and horizontally mirrored back-page cells for long-edge duplex printing.

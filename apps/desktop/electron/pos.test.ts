@@ -63,6 +63,9 @@ it("migrates a version 1 database while keeping existing orders, and rolls back 
     DROP TABLE pos_sale_lines;
     DROP TABLE pos_sales;
     DROP TABLE pos_products;
+    DROP TABLE job_details;
+    DROP TABLE order_details;
+    DROP TABLE customers;
     PRAGMA user_version = 1;
     INSERT INTO orders VALUES ('OLD-1','Existing customer','Labels',12,1500,'Completed','2026-12-13T00:00:00.000Z');`);
   writeFileSync(file, sqlite.export());

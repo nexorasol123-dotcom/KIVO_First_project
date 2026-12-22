@@ -1,4 +1,5 @@
 import type { CheckoutRequest, PosSnapshot, ProductRequest, Sale } from "./features/pos/model";
+import type { CustomerRequest, JobStatus, OrderRequest, WorkspaceSnapshot } from "./features/workspace/model";
 
 export const statuses = [
   "Draft",
@@ -161,6 +162,12 @@ declare global {
       savePosProduct?: (request: ProductRequest) => Promise<string>;
       adjustPosStock?: (request: { productId: string; delta: number; reason: string }) => Promise<void>;
       checkoutPos?: (request: CheckoutRequest) => Promise<Sale>;
+      readWorkspace?: () => Promise<WorkspaceSnapshot>;
+      saveCustomer?: (request: CustomerRequest) => Promise<string>;
+      saveOrder?: (request: OrderRequest) => Promise<string>;
+      orderAction?: (request: { id: string; action: "review" | "queue" | "cancel" }) => Promise<void>;
+      recordOrderPayment?: (request: { id: string; amount: number; paymentId: string }) => Promise<void>;
+      jobAction?: (request: { id: string; status: Exclude<JobStatus, "submitted">; notes: string }) => Promise<void>;
       readModel?: () => Promise<number[]>;
       readRuntime?: () => Promise<number[]>;
       generateCaption?: (request: {

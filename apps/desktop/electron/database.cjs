@@ -4,6 +4,7 @@ const { sqliteTable, text, integer, real } = require("drizzle-orm/sqlite-core");
 const fs = require("node:fs");
 const path = require("node:path");
 const { schema, createPos } = require("./pos.cjs");
+const { workspaceSchema, createWorkspace } = require("./workspace.cjs");
 const orders = sqliteTable("orders", {
   id: text("id").primaryKey(),
   customer: text("customer_name").notNull(),
@@ -41,7 +42,7 @@ async function openDatabase(directory) {
     : new SQL.Database();
   sqlite.run("PRAGMA foreign_keys = ON");
   const version = sqlite.exec("PRAGMA user_version")[0].values[0][0];
-  if (version > 2)
+  if (version > 3)
     throw new Error("Database created by a newer PrintFlow version");
   if (version === 0) {
     sqlite.run(`BEGIN;
@@ -61,6 +62,10 @@ async function openDatabase(directory) {
   }
   if (version < 2) {
     sqlite.run(`BEGIN; ${schema} PRAGMA user_version = 2; COMMIT;`);
+    persist();
+  }
+  if (version < 3) {
+    sqlite.run(`BEGIN; ${workspaceSchema} PRAGMA user_version = 3; COMMIT;`);
     persist();
   }
   sqlite.run("PRAGMA foreign_keys = ON");
@@ -85,6 +90,7 @@ async function openDatabase(directory) {
   }
   return {
     pos: createPos(() => sqlite, mutate),
+    workspace: createWorkspace(() => sqlite, mutate),
     read: () => ({
       orders: db.select().from(orders).all(),
       payments: db.select().from(payments).all(),
