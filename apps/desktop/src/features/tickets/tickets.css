@@ -1,3 +1,5 @@
+@import "../studio-sinhala.css";
+
 .ticket-studio {
   --ticket-action: #4939bb;
   --ticket-action-text: #4836b7;
@@ -139,6 +141,13 @@
 .ticket-form .ticket-toggle { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .ticket-toggle input { accent-color: var(--ticket-action); }
 .ticket-form h3 { font-size: 13px; font-weight: 750; margin: 3px 0 0; }
+.ticket-studio [lang="si"] {
+  font-family: "Noto Sans Sinhala", "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0;
+}
+.ticket-typing-help { margin: 0; font-size: 12px; line-height: 1.65; }
+.ticket-language-filter { margin-top: 0; }
+.ticket-pagination { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; }
 .ticket-print-summary { display: flex; gap: 8px; align-items: center; padding: 12px 15px; border-top: 1px solid var(--line); color: var(--ticket-action-text); }
 .ticket-preview-message { padding: 20px; text-align: center; color: var(--muted); }
 .ticket-error { color: #a12425; border: 1px solid #af32374d; background: #af323711; padding: 9px 12px; border-radius: 7px; margin-bottom: 13px; }

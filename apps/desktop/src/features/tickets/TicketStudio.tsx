@@ -3,15 +3,29 @@ import { ArrowDownToLine, ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, Chev
 import { downloadPdf, jpegArtwork } from "../../print-artwork";
 import { numberedPdf, pageSizes, pointsPerMillimeter, sheetCutLines, sheetSerialIndices } from "../../print-sheet";
 import { useHistoryState } from "../design/useHistoryState";
-import { paintTicket, paintTicketSerial, ticketNumberPositions } from "./artwork";
-import { createTicketDraft, readTicketDraft, saveTicketDraft, ticketRun, ticketTemplates, type TicketDraft } from "./model";
+import { hasSinhala } from "../certificates/sinhala";
+import { paintSerialPrefix, paintTicket, paintTicketSerial, ticketNumberPositions } from "./artwork";
+import { createTicketDraft, readTicketDraft, saveTicketDraft, ticketRun, ticketSearchText, ticketUsesSinhala, type TicketDraft } from "./model";
+import { ticketCategories, ticketTemplates, type TicketLanguage, type TicketTemplate } from "./templates";
 import "./tickets.css";
 
-const categories = ["All templates", ...ticketTemplates.map(({ category }) => category)];
+const categories = ["All categories", ...ticketCategories];
+const languageOptions = [
+  { value: "all", label: "All languages" },
+  { value: "en", label: "English" },
+  { value: "si", label: "සිංහල" },
+] as const;
 const panels = ["Content", "Design", "Print setup"] as const;
 
-function TicketCanvas({ draft, width = 600, height = 250, serial = "No. 0001", longest = serial.length }: {
-  draft: TicketDraft; width?: number; height?: number; serial?: string; longest?: number;
+function loadTicketFonts() {
+  return Promise.all([
+    document.fonts.load('16px "Noto Sans Sinhala"'),
+    document.fonts.load('16px "Abhaya Libre"'),
+  ]);
+}
+
+function TicketCanvas({ draft, fontsReady, width = 600, height = 250, serial = `${draft.prefix}0001`, longest = serial.length }: {
+  draft: TicketDraft; fontsReady: boolean; width?: number; height?: number; serial?: string; longest?: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const scale = 960 / Math.max(width, height);
@@ -22,11 +36,13 @@ function TicketCanvas({ draft, width = 600, height = 250, serial = "No. 0001", l
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     paintTicket(context, width, height, draft);
     if (serial) paintTicketSerial(context, serial, width, height, draft, longest);
-  }, [draft, height, longest, serial, width]);
+  }, [draft, fontsReady, height, longest, serial, width]);
   return <canvas ref={ref} width={Math.round(width * scale)} height={Math.round(height * scale)} role="img" aria-label={`${draft.title || "Untitled ticket"} ticket${serial ? `, ${serial}` : ""}`} />;
 }
 
-function SheetCanvas({ draft, run, page, longest }: { draft: TicketDraft; run: ReturnType<typeof ticketRun>; page: number; longest: number }) {
+function SheetCanvas({ draft, run, page, longest, fontsReady }: {
+  draft: TicketDraft; run: ReturnType<typeof ticketRun>; page: number; longest: number; fontsReady: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { sheet, serials } = run;
   useEffect(() => {
@@ -57,10 +73,39 @@ function SheetCanvas({ draft, run, page, longest }: { draft: TicketDraft; run: R
       }
       context.stroke();
     }
-  }, [draft, longest, page, serials, sheet]);
+  }, [draft, fontsReady, longest, page, serials, sheet]);
   if (!sheet || !serials.length) return <p className="ticket-preview-message">Set a valid grid and number range to preview the sheet.</p>;
   const scale = 960 / Math.max(sheet.width, sheet.height);
   return <canvas ref={ref} width={Math.round(sheet.width * scale)} height={Math.round(sheet.height * scale)} role="img" aria-label={`Print sheet ${page + 1}`} />;
+}
+
+function TemplateGrid({ templates, fontsReady, open }: {
+  templates: TicketTemplate[]; fontsReady: boolean; open: (draft: TicketDraft) => void;
+}) {
+  const [page, setPage] = useState(0);
+  const pageSize = 12;
+  const pageCount = Math.ceil(templates.length / pageSize);
+  if (!pageCount) return <p className="ticket-preview-message">No templates match your search.</p>;
+  return <>
+    <div className="ticket-grid">
+      {templates.slice(page * pageSize, (page + 1) * pageSize).map((template) => (
+        <button key={template.id} className="ticket-template" onClick={() => open(createTicketDraft(template))} aria-label={`Use ${template.name} template`}>
+          <div className="ticket-template-art" style={{ background: `${template.accent}22` }}>
+            <TicketCanvas draft={createTicketDraft(template)} fontsReady={fontsReady} />
+          </div>
+          <div className="ticket-template-caption">
+            <span><strong lang={template.language}>{template.name}</strong><small>{template.category}</small></span>
+            <ArrowRight size={18} />
+          </div>
+        </button>
+      ))}
+    </div>
+    {pageCount > 1 && <div className="ticket-pagination ticket-page-controls" aria-label="Template pages">
+      <button aria-label="Previous template page" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button>
+      <span aria-live="polite">{page + 1} / {pageCount}</span>
+      <button aria-label="Next template page" disabled={page === pageCount - 1} onClick={() => setPage(page + 1)}><ChevronRight size={16} /></button>
+    </div>}
+  </>;
 }
 
 export default function TicketStudio({ search, notify }: { search: string; notify: (message: string) => void }) {
@@ -68,6 +113,8 @@ export default function TicketStudio({ search, notify }: { search: string; notif
   const [saved, setSaved] = useState(readTicketDraft);
   const [editing, setEditing] = useState(false);
   const [category, setCategory] = useState(categories[0]);
+  const [language, setLanguage] = useState<TicketLanguage | "all">("all");
+  const [fontsReady, setFontsReady] = useState(false);
   const [panel, setPanel] = useState<(typeof panels)[number]>("Content");
   const [view, setView] = useState<"ticket" | "sheet">("ticket");
   const [page, setPage] = useState(0);
@@ -78,6 +125,16 @@ export default function TicketStudio({ search, notify }: { search: string; notif
   const sheetCount = run?.sheet ? Math.ceil(run.serials.length / run.sheet.cells.length) : 0;
   const currentPage = Math.max(0, Math.min(page, sheetCount - 1));
   const first = run?.serials[0] ?? "";
+
+  useEffect(() => {
+    let active = true;
+    loadTicketFonts().then(() => {
+      if (active) setFontsReady(true);
+    }).catch(() => {
+      // The live preview can still use fallback fonts.
+    });
+    return () => { active = false; };
+  }, []);
 
   function open(next: TicketDraft) {
     changeDraft(next);
@@ -111,6 +168,9 @@ export default function TicketStudio({ search, notify }: { search: string; notif
     setBusy(true);
     setExportError("");
     try {
+      if (ticketUsesSinhala(draft)) {
+        await loadTicketFonts().catch(() => { throw new Error("Could not load the Sinhala fonts for the PDF."); });
+      }
       const { sheet, serials } = run;
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(sheet.cellWidth * 300 / 72);
@@ -119,12 +179,15 @@ export default function TicketStudio({ search, notify }: { search: string; notif
       if (!context) throw new Error("Could not render the ticket artwork.");
       context.setTransform(canvas.width / sheet.cellWidth, 0, 0, canvas.height / sheet.cellHeight, 0, 0);
       paintTicket(context, sheet.cellWidth, sheet.cellHeight, draft);
-      const artwork = await jpegArtwork(canvas);
       const { main, stub } = ticketNumberPositions(sheet.cellWidth, sheet.cellHeight, draft.stub, longest);
+      const mainPlacement = paintSerialPrefix(context, main, draft);
+      const stubPlacement = draft.stub ? paintSerialPrefix(context, stub, draft) : null;
+      const pdfSerials = hasSinhala(draft.prefix) ? serials.map((serial) => serial.slice(draft.prefix.length)) : serials;
+      const artwork = await jpegArtwork(canvas);
       const style = { font: "mono" as const, bold: true, color: draft.accent };
-      const pdf = numberedPdf(sheet, main, serials, {
+      const pdf = numberedPdf(sheet, mainPlacement, pdfSerials, {
         artwork, fillCell: true, style, order: draft.order, cutGuides: draft.cutGuides,
-        stub: draft.stub ? { placement: stub, style } : undefined,
+        stub: stubPlacement ? { placement: stubPlacement, style } : undefined,
       });
       downloadPdf(pdf, "printflow-tickets.pdf");
       notify(`Ticket PDF ready: ${serials.length} tickets on ${sheetCount} ${sheetCount === 1 ? "sheet" : "sheets"}.`);
@@ -137,10 +200,11 @@ export default function TicketStudio({ search, notify }: { search: string; notif
 
   if (!editing || !draft || !run) {
     const resumable = draft ?? saved;
-    const needle = search.trim().toLowerCase();
+    const needle = ticketSearchText(search.trim());
     const templates = ticketTemplates.filter((template) =>
       (category === categories[0] || category === template.category) &&
-      `${template.name} ${template.category} ${template.title}`.toLowerCase().includes(needle));
+      (language === "all" || language === template.language) &&
+      ticketSearchText(`${template.name} ${template.category} ${template.title}`).includes(needle));
     const featured = ticketTemplates[0];
     return (
       <main className="ticket-studio">
@@ -155,23 +219,17 @@ export default function TicketStudio({ search, notify }: { search: string; notif
             <p>A concert ticket with a matching tear-off stub. Edit the event details and export numbered print sheets.</p>
             <button className="ticket-hero-button" onClick={() => open(createTicketDraft(featured))}>Use After Dark <ArrowRight size={16} /></button>
           </div>
-          <div className="ticket-hero-art"><TicketCanvas draft={createTicketDraft(featured)} /></div>
+          <div className="ticket-hero-art"><TicketCanvas draft={createTicketDraft(featured)} fontsReady={fontsReady} /></div>
         </section>
         <section aria-labelledby="ticket-template-heading" className="ticket-library">
           <div className="ticket-library-heading"><h2 id="ticket-template-heading">Template library</h2><span>{templates.length} {templates.length === 1 ? "template" : "templates"}</span></div>
           <div className="ticket-filters" aria-label="Template categories">
             {categories.map((name) => <button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
           </div>
-          {templates.length ? (
-            <div className="ticket-grid">
-              {templates.map((template) => (
-                <button key={template.id} className="ticket-template" onClick={() => open(createTicketDraft(template))} aria-label={`Use ${template.name} template`}>
-                  <div className="ticket-template-art" style={{ background: `${template.accent}22` }}><TicketCanvas draft={createTicketDraft(template)} /></div>
-                  <div className="ticket-template-caption"><span><strong>{template.name}</strong><small>{template.category}</small></span><ArrowRight size={18} /></div>
-                </button>
-              ))}
-            </div>
-          ) : <p className="ticket-preview-message">No templates match your search.</p>}
+          <div className="ticket-filters ticket-language-filter" aria-label="Template languages">
+            {languageOptions.map(({ value, label }) => <button key={value} lang={value === "si" ? "si" : undefined} aria-pressed={language === value} onClick={() => setLanguage(value)}>{label}</button>)}
+          </div>
+          <TemplateGrid key={JSON.stringify([category, language, needle])} templates={templates} fontsReady={fontsReady} open={open} />
         </section>
       </main>
     );
@@ -182,7 +240,7 @@ export default function TicketStudio({ search, notify }: { search: string; notif
   const width = (run.validSize ? run.width : 136) * pointsPerMillimeter;
   const height = (run.validSize ? run.height : 60) * pointsPerMillimeter;
   const input = (name: keyof Pick<TicketDraft, "title" | "organizer" | "schedule" | "venue" | "admission" | "note" | "prefix">, label: string, max: number) => (
-    <label>{label}<input value={draft[name]} maxLength={max} onChange={(event) => update(name, event.target.value)} /></label>
+    <label>{label}<input lang={draft.language === "si" || hasSinhala(draft[name]) ? "si" : undefined} value={draft[name]} maxLength={max} onChange={(event) => update(name, event.target.value)} /></label>
   );
   const numberInput = (name: keyof Pick<TicketDraft, "width" | "height" | "columns" | "rows" | "margin" | "gap" | "count" | "start" | "increment" | "digits">, label: string, min: number, max: number, step = 1) => (
     <label>{label}<input type="number" value={draft[name]} min={min} max={max} step={step} onChange={(event) => update(name, event.target.value)} /></label>
@@ -192,7 +250,7 @@ export default function TicketStudio({ search, notify }: { search: string; notif
     <main className="ticket-studio ticket-editor">
       <button className="ticket-back" onClick={() => { setEditing(false); window.scrollTo(0, 0); }}><ArrowLeft size={16} /> Templates</button>
       <header className="ticket-gallery-heading">
-        <div><h1>{draft.title || "Untitled ticket"}<span>.</span></h1><p>{template?.name} template · {draftSaved ? "Saved on this device" : "Ticket draft"}</p></div>
+        <div><h1 lang={hasSinhala(draft.title) ? "si" : undefined}>{draft.title || "Untitled ticket"}<span>.</span></h1><p><span lang={template?.language}>{template?.name}</span> template · {draftSaved ? "Saved on this device" : "Ticket draft"}</p></div>
         <div className="ticket-editor-actions">
           <button className="ticket-secondary ticket-icon" aria-label="Undo ticket edit" onClick={history.undo} disabled={!history.canUndo}><Undo2 size={17} /></button>
           <button className="ticket-secondary ticket-icon" aria-label="Redo ticket edit" onClick={history.redo} disabled={!history.canRedo}><Redo2 size={17} /></button>
@@ -211,7 +269,7 @@ export default function TicketStudio({ search, notify }: { search: string; notif
             </div>
           </div>
           <div className={`ticket-preview-area ${view === "sheet" ? "is-sheet" : ""}`}>
-            {view === "ticket" ? <TicketCanvas draft={draft} width={width} height={height} serial={first} longest={longest} /> : <SheetCanvas draft={draft} run={run} page={currentPage} longest={longest} />}
+            {view === "ticket" ? <TicketCanvas draft={draft} width={width} height={height} serial={first} longest={longest} fontsReady={fontsReady} /> : <SheetCanvas draft={draft} run={run} page={currentPage} longest={longest} fontsReady={fontsReady} />}
           </div>
           <div className="ticket-preview-footer">
             <span>{run.validSize ? `${run.width} × ${run.height} mm` : "Ticket size invalid"}{draft.stub ? " · Matching stub" : ""}</span>
@@ -225,10 +283,17 @@ export default function TicketStudio({ search, notify }: { search: string; notif
           <div className="ticket-panel-tabs" aria-label="Editing panels">{panels.map((name) => <button key={name} aria-pressed={panel === name} onClick={() => setPanel(name)}>{name}</button>)}</div>
           <div className="ticket-form">
             {panel === "Content" && <>
+              <label>Ticket language<select value={draft.language} onChange={(event) => update("language", event.target.value === "si" ? "si" : "en")}>
+                <option value="en">English</option><option value="si" lang="si">සිංහල</option>
+              </select></label>
+              {ticketUsesSinhala(draft) && <p className="ticket-typing-help" lang="si">Helakuru හෝ Windows Sinhala Wijesekara යතුරුපුවරුවෙන් Unicode සිංහල ටයිප් කරන්න.</p>}
               {input("title", "Event title", 72)}{input("organizer", "Organizer", 72)}{input("schedule", "Date and time", 72)}
               {input("venue", "Venue", 72)}{input("admission", "Admission / ticket type", 40)}{input("note", "Footer note", 100)}
             </>}
             {panel === "Design" && <>
+              {ticketUsesSinhala(draft) && <label>Sinhala font<select value={draft.font} onChange={(event) => update("font", event.target.value === "abhaya" ? "abhaya" : "sinhala")}>
+                <option value="sinhala">Noto Sans Sinhala</option><option value="abhaya">Abhaya Libre</option>
+              </select></label>}
               <div className="ticket-colors">{([ ["background", "Paper"], ["ink", "Text"], ["accent", "Accent / serial"] ] as const).map(([key, label]) => (
                 <label key={key}>{label}<input type="color" value={draft[key]} onChange={(event) => update(key, event.target.value)} /></label>
               ))}</div>

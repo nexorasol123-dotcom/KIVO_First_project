@@ -1,8 +1,18 @@
-import { ticketTemplates, type TicketDraft } from "./model";
+import { hasSinhala, sinhalaFonts } from "../certificates/sinhala";
+import type { SerialPlacement } from "../../print-sheet";
+import type { TicketDraft } from "./model";
+import { ticketTemplates } from "./templates";
 
-function text(context: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, maxWidth: number, weight = 500, font = '"Segoe UI", Arial, sans-serif') {
+function textFont(value: string, size: number, weight: number, font: string, draft?: TicketDraft) {
+  if (hasSinhala(value)) {
+    return `400 ${size}px ${draft?.font === "abhaya" ? sinhalaFonts.serif : sinhalaFonts.sans}`;
+  }
+  return `${weight} ${size}px ${font}`;
+}
+
+function text(context: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, maxWidth: number, weight = 500, font = '"Segoe UI", Arial, sans-serif', draft?: TicketDraft) {
   if (!value.trim()) return;
-  context.font = `${weight} ${size}px ${font}`;
+  context.font = textFont(value, size, weight, font, draft);
   context.fillText(value, x, y, maxWidth);
 }
 
@@ -35,7 +45,12 @@ export function paintTicket(context: CanvasRenderingContext2D, width: number, he
   const inset = 24 * unit;
   const contentWidth = body - 2 * inset;
   const { background, ink, accent } = draft;
+  const centered = template.layout === "centered";
+  const copyX = centered ? body / 2 : inset;
+  const bodyText = (value: string, y: number, size: number, weight = 500) =>
+    text(context, value, copyX, y, size * unit, contentWidth, weight, undefined, draft);
 
+  context.letterSpacing = "0px";
   context.fillStyle = background;
   context.fillRect(0, 0, width, height);
   context.save();
@@ -60,6 +75,30 @@ export function paintTicket(context: CanvasRenderingContext2D, width: number, he
       context.arc(body * 0.89, centerY, height * 0.155, 0, 2 * Math.PI);
       context.fill();
     }
+  } else if (template.motif === "rays" || template.motif === "waves" || template.motif === "dots" || template.motif === "diamonds") {
+    for (let index = 0; index < 8; index++) {
+      const x = body * 0.65 + index * body * 0.055;
+      const y = height * 0.12 + index * height * 0.10;
+      context.beginPath();
+      if (template.motif === "rays") {
+        context.moveTo(body * 0.88, height * 0.44);
+        context.lineTo(x, index % 2 ? 0 : height);
+      } else if (template.motif === "waves") {
+        context.moveTo(body * 0.58, y);
+        context.bezierCurveTo(body * 0.76, y - height * 0.20, body * 0.84, y + height * 0.22, body, y);
+      } else if (template.motif === "diamonds") {
+        context.moveTo(x, y - 19 * unit);
+        context.lineTo(x + 17 * unit, y);
+        context.lineTo(x, y + 19 * unit);
+        context.lineTo(x - 17 * unit, y);
+        context.closePath();
+      } else {
+        const r = (3 + index % 3 * 4) * unit;
+        context.arc(x, y, r, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.stroke();
+    }
   } else {
     context.beginPath();
     for (let index = 0; index < 10; index++) {
@@ -75,16 +114,23 @@ export function paintTicket(context: CanvasRenderingContext2D, width: number, he
   }
   context.restore();
 
+  if (template.layout === "split") {
+    context.fillStyle = accent;
+    context.fillRect(0, 0, 6 * unit, height);
+  }
+
+  context.textAlign = centered ? "center" : "left";
   context.fillStyle = accent;
-  text(context, draft.organizer, inset, height * 0.17, 15 * unit, contentWidth, 700);
+  bodyText(draft.organizer, height * 0.17, 15, 700);
   context.fillStyle = ink;
   const titleSize = 47 * unit;
   const titleFont = template.motif === "frame" ? 'Georgia, "Times New Roman", serif' : '"Segoe UI", Arial, sans-serif';
-  context.font = `700 ${titleSize}px ${titleFont}`;
+  context.font = textFont(draft.title, titleSize, 700, titleFont, draft);
   const lines = titleLines(context, draft.title, contentWidth);
-  lines.forEach((line, index) => text(context, line, inset, height * 0.42 + (index - (lines.length - 1) / 2) * titleSize * 1.02, titleSize, contentWidth, 700, titleFont));
-  text(context, draft.schedule, inset, height * 0.65, 17 * unit, contentWidth, 650);
-  text(context, draft.venue, inset, height * 0.75, 15 * unit, contentWidth);
+  lines.forEach((line, index) => text(context, line, copyX, height * 0.42 + (index - (lines.length - 1) / 2) * titleSize * 1.02, titleSize, contentWidth, 700, titleFont, draft));
+  bodyText(draft.schedule, height * 0.65, 17, 650);
+  bodyText(draft.venue, height * 0.75, 15);
+  context.textAlign = "left";
   context.strokeStyle = `${accent}85`;
   context.lineWidth = Math.max(0.35, unit);
   context.beginPath();
@@ -92,7 +138,7 @@ export function paintTicket(context: CanvasRenderingContext2D, width: number, he
   context.lineTo(body - inset, height * 0.82);
   context.stroke();
   context.fillStyle = ink;
-  text(context, [draft.admission, draft.note].filter((part) => part.trim()).join(" · "), inset, height - 23 * unit, 13 * unit, body * 0.49 - inset, 650);
+  text(context, [draft.admission, draft.note].filter((part) => part.trim()).join(" · "), inset, height - 23 * unit, 13 * unit, body * 0.49 - inset, 650, undefined, draft);
 
   if (!draft.stub) return;
   const stubWidth = width - body;
@@ -108,16 +154,28 @@ export function paintTicket(context: CanvasRenderingContext2D, width: number, he
   context.stroke();
   context.restore();
   context.fillStyle = accent;
-  text(context, "TICKET STUB", body + stubInset, height * 0.18, 11 * unit, stubWidth - 2 * stubInset, 700);
+  text(context, draft.language === "si" ? "ප්‍රවේශ පත් කොටස" : "TICKET STUB", body + stubInset, height * 0.18, 11 * unit, stubWidth - 2 * stubInset, 700, undefined, draft);
   context.fillStyle = ink;
-  text(context, draft.admission, body + stubInset, height * 0.42, 22 * unit, stubWidth - 2 * stubInset, 700);
-  text(context, draft.schedule, body + stubInset, height * 0.57, 13 * unit, stubWidth - 2 * stubInset);
+  text(context, draft.admission, body + stubInset, height * 0.42, 22 * unit, stubWidth - 2 * stubInset, 700, undefined, draft);
+  text(context, draft.schedule, body + stubInset, height * 0.57, 13 * unit, stubWidth - 2 * stubInset, 500, undefined, draft);
+}
+
+// The same shaped prefix is painted in the preview and PDF artwork. The changing digits remain vector text.
+export function paintSerialPrefix(context: CanvasRenderingContext2D, position: SerialPlacement, draft: TicketDraft) {
+  if (!hasSinhala(draft.prefix)) return position;
+  const maxWidth = draft.prefix.length * 0.6 * position.fontSize;
+  context.fillStyle = draft.accent;
+  text(context, draft.prefix, position.x, position.baseline, position.fontSize, maxWidth, 400, undefined, draft);
+  const width = Math.min(maxWidth, context.measureText(draft.prefix).width);
+  return { ...position, x: position.x + width };
 }
 
 export function paintTicketSerial(context: CanvasRenderingContext2D, serial: string, width: number, height: number, draft: TicketDraft, longest: number) {
   const { main, stub } = ticketNumberPositions(width, height, draft.stub, longest);
   context.fillStyle = draft.accent;
+  const value = hasSinhala(draft.prefix) ? serial.slice(draft.prefix.length) : serial;
   for (const position of draft.stub ? [main, stub] : [main]) {
-    text(context, serial, position.x, position.baseline, position.fontSize, 0.6 * longest * position.fontSize, 700, '"Courier New", monospace');
+    const digits = paintSerialPrefix(context, position, draft);
+    text(context, value, digits.x, digits.baseline, digits.fontSize, 0.6 * longest * digits.fontSize, 700, '"Courier New", monospace');
   }
 }

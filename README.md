@@ -91,9 +91,9 @@ Choose a **Numbering order** before downloading the PDF.
 
 ## Ticket Studio
 
-Open **Ticket Studio** from the sidebar or `/#tickets`. Choose from six editable templates for events, raffles and admission passes. Set the event details and colors, choose exact ticket dimensions, and enable a matching tear-off stub when needed. **Save draft** stores one draft on this device.
+Open **Ticket Studio** from the sidebar or `/#tickets`. Search 36 editable templates, including 12 Sinhala designs, or filter by category and language. Personalize the event details and colors, choose exact ticket dimensions, and enable a matching tear-off stub. Type Sinhala using a Unicode keyboard such as Helakuru or Windows Sinhala Wijesekara, then choose the bundled Noto Sans Sinhala or Abhaya Libre font in **Design**. **Save draft** stores one draft on this device. Older ticket drafts receive English and Noto Sans Sinhala defaults when reopened.
 
-In **Print setup**, choose the paper, grid, margins, quantity and serial sequence. Use **Print sheet** to inspect each sheet. **Download PDF** exports 300 DPI ticket artwork with vector serials, optional cut guides and either sheet-by-sheet or cut-and-stack numbering. The default A4 landscape layout fits six tickets per sheet.
+In **Print setup**, choose the paper, grid, margins, quantity and serial sequence. Use **Print sheet** to inspect each sheet. **Download PDF** exports 300 DPI ticket artwork with vector serial digits, optional cut guides and either sheet-by-sheet or cut-and-stack numbering. Sinhala serial prefixes are rendered as part of the artwork to preserve their letter shaping. The default A4 landscape layout fits six tickets per sheet.
 
 ## Label Studio
 
